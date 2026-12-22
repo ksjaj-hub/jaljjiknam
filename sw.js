@@ -3,7 +3,7 @@ const CACHE = "jaljjiknam";
 const SCENES = ["fullbody", "halfbody", "cafe", "landscape", "night", "backlight",
   "nature", "sunset", "street", "building", "city", "room"];
 const FILES = [
-  "./", "index.html", "styles.css", "content.js", "app.js", "manifest.webmanifest",
+  "./", "index.html", "styles.css", "content.js", "guide.js", "live.js", "app.js", "manifest.webmanifest",
   "images/icon-180.png", "images/icon-192.png", "images/icon-512.png",
   ...SCENES.flatMap((s) => [`images/${s}-good.svg`, `images/${s}-bad.svg`]),
 ];
@@ -18,6 +18,7 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith(caches.open(CACHE).then(async (cache) => {
     const saved = await cache.match(event.request, { ignoreSearch: true });
+    if (saved && url.pathname.includes("/vendor/")) return saved; // 버전별 폴더라 바뀌지 않음
     const fresh = fetch(event.request, { cache: "no-cache" }).then((response) => {
       if (response.ok) event.waitUntil(cache.put(url.origin + url.pathname, response.clone()));
       return response;

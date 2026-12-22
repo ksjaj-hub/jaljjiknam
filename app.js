@@ -2,6 +2,7 @@
 //   #            첫 화면 (사람)
 //   #background  첫 화면 (배경)
 //   #fullbody    촬영 카드
+//   #live/fullbody   실시간 가이드
 //   #check/fullbody  사진 점검
 //   #phone       폰 설정
 const app = document.getElementById("app");
@@ -72,7 +73,8 @@ function sceneView(scene) {
       ? `<h2>이렇게 말해 보세요</h2><p>“${scene.say}”</p>`
       : `<h2>이 순간에 찍으세요</h2><p>${scene.moment}</p>`}</section>
     <section class="mistake"><h2>흔한 실수</h2><p>${scene.mistake}</p></section>
-    <a class="main-button" href="#check/${scene.id}">찍은 사진 점검하기</a>
+    <a class="main-button" href="#live/${scene.id}">실시간 가이드 켜기</a>
+    <a class="main-button is-quiet" href="#check/${scene.id}">찍은 사진 점검하기</a>
     <section class="pros"><h2>이 카드의 전문가 기준</h2><ul>${pros}</ul></section>`;
 
   const buttons = app.querySelectorAll("[data-shot]");
@@ -201,13 +203,17 @@ function phoneView() {
 
 function render() {
   dropPhoto();
+  stopLive();
+  app.className = "";
   const [first, second] = location.hash.slice(1).split("/");
   const isCheck = first === "check";
-  const scene = SCENES.find((s) => s.id === (isCheck ? second : first));
+  const isLive = first === "live";
+  const scene = SCENES.find((s) => s.id === (isCheck || isLive ? second : first));
 
   let title = "잘찍남";
   if (first === "phone") { phoneView(); title = "폰 설정 | 잘찍남"; }
   else if (scene && isCheck) { checkView(scene); title = `${scene.name} 사진 점검 | 잘찍남`; }
+  else if (scene && isLive) { liveView(scene); title = `${scene.name} 실시간 가이드 | 잘찍남`; }
   else if (scene) { sceneView(scene); title = `${scene.name} | 잘찍남`; }
   else homeView(first === "background" ? "background" : "people");
 
