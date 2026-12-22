@@ -1,0 +1,36 @@
+plugins { id "com.android.application" version "9.5.3" }
+
+android {
+    namespace "io.github.ksjajhub.jaljjiknam"
+    compileSdk 36
+    defaultConfig {
+        applicationId "io.github.ksjajhub.jaljjiknam"
+        minSdk 29
+        targetSdk 36
+        versionCode 1
+        versionName "0.1"
+        ndk { abiFilters "arm64-v8a", "x86_64" } // x86_64는 가상 기기 시험용
+    }
+    buildTypes {
+        release { signingConfig signingConfigs.debug } // 시험판이라 임시 서명을 써요
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    androidResources { noCompress "task" }
+    packaging { jniLibs { excludes += "**/liblitertlm_jni.so" } } // 대화형 AI용이라 필요 없음
+    lint { checkReleaseBuilds false }
+}
+
+// 자세 인식 모델은 웹앱과 같은 파일을 써요
+def copyModel = tasks.register("copyModel", Copy) {
+    from "../../vendor/mediapipe-1.5.0/pose_landmarker_lite.task"
+    into "src/main/assets"
+}
+tasks.named("preBuild") { dependsOn copyModel }
+
+dependencies {
+    implementation "com.google.mediapipe:tasks-vision:1.5.0"
+    testImplementation "junit:junit:4.13.2"
+}

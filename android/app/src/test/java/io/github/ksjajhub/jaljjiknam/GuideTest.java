@@ -1,0 +1,61 @@
+package io.github.ksjajhub.jaljjiknam;
+
+import static org.junit.Assert.*;
+import org.junit.Test;
+
+public class GuideTest {
+    private static Guide.Person person(float x, float top, float eye, float shoulder, float hip, float foot, float light) {
+        Guide.Person p = new Guide.Person();
+        p.x = x; p.top = top; p.eye = eye; p.shoulder = shoulder; p.hip = hip; p.foot = foot; p.light = light;
+        return p;
+    }
+    private static Guide.Phone phone(float roll, float pitch, float shake) {
+        Guide.Phone p = new Guide.Phone();
+        p.roll = roll; p.pitch = pitch; p.shake = shake;
+        return p;
+    }
+    private static final Guide.Person FULL = person(.5f, .15f, .2f, .29f, .52f, .9f, 150);
+    private static final Guide.Person BUST = person(.5f, .17f, .32f, .52f, 1, 1.6f, 150);
+
+    private static void check(String scene, Guide.Person p, Guide.Phone phone, String want) {
+        for (Guide.Rule rule : Guide.RULES) if (rule.name.equals(scene)) {
+            String got = Guide.advise(rule, p, phone, Preview.half(540, 720, rule.zoom));
+            if (want == null) assertNull(scene + ": " + got, got);
+            else assertTrue(scene + ": " + got, got != null && got.contains(want));
+            return;
+        }
+        fail(scene);
+    }
+
+    @Test public void fullBody() {
+        check("전신", FULL, phone(0, 0, 0), null);
+        check("전신", FULL, null, null);
+        check("전신", null, phone(0, 0, 0), "사람");
+        check("전신", person(.5f, .15f, .2f, .29f, .52f, 1, 150), phone(0, 0, 0), "발끝");
+        check("전신", person(.5f, .3f, .33f, .38f, .5f, .7f, 150), phone(0, 0, 0), "다가");
+        check("전신", FULL, phone(0, 14, 0), "내리");
+        check("전신", FULL, phone(0, -14, 0), "올리");
+        check("전신", FULL, phone(5, 0, 0), "수평");
+    }
+    @Test public void bust() {
+        check("상반신", BUST, phone(0, 0, 0), null);
+        check("카페", person(.5f, .17f, .32f, .52f, 1, 1.6f, 40), phone(0, 0, 0), "창");
+        check("야경", BUST, phone(0, 0, 1), "팔꿈치");
+    }
+    @Test public void places() {
+        check("풍경과 함께", person(.66f, .4f, .45f, .5f, .65f, .9f, 150), phone(0, 0, 0), null);
+        check("산과 바다", null, phone(0, 0, 0), "수평선");
+        check("노을", null, phone(0, -12.5f, 0), null);
+        check("건물", null, phone(0, -10, 0), "위로 꺾");
+        check("골목", null, phone(0, 0, 0), null);
+    }
+    @Test public void previewArea() {
+        int[] edge = new int[1170];
+        for (int y = 150; y < 870; y++) edge[y] = 120;
+        for (int y = 400; y < 406; y++) edge[y] = 0; // 미리보기 안의 어두운 줄
+        assertArrayEquals(new int[] {150, 870}, Preview.find(edge, 540));
+        assertNull(Preview.find(new int[1170], 540)); // 온통 어두운 밤
+        java.util.Arrays.fill(edge, 90);
+        assertArrayEquals(new int[] {0, 1170}, Preview.find(edge, 540));
+    }
+}
