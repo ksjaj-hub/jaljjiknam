@@ -15,7 +15,6 @@ final class Preview {
             // 미리보기 안의 어두운 줄 몇 개는 건너뛰어요
             if (y == edge.length || dark > width / 40) {
                 int length = y - dark + 1 - top;
-                if (y == edge.length && !black) length = y - top;
                 if (length > best) { best = length; bestTop = top; }
                 top = y + 1;
             }
