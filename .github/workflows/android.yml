@@ -8,12 +8,25 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
+    defaults: { run: { shell: bash } } # 파이프 중간의 실패도 알아차려요
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-${{ hashFiles('android/**/*.gradle') }}
+          restore-keys: gradle-
       - name: Build
         working-directory: android
-        run: gradle --console=plain testDebugUnitTest assembleDebug assembleRelease
+        run: |
+          # 라이브러리 저장소가 요청이 많다고 거절하면(429) 기다렸다가 한 번씩 다시 받아요
+          for wait in 120 240 0; do
+            gradle --console=plain testDebugUnitTest assembleDebug assembleRelease 2>&1 | tee build.txt && exit 0
+            grep -q "status code 429" build.txt || exit 1
+            sleep $wait
+          done
+          exit 1
       - name: Emulator test
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -43,7 +56,7 @@ jobs:
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          mkdir -p shots; cp result.txt emu.log shots/ || true
+          mkdir -p shots; cp result.txt emu.log android/build.txt shots/ || true
           cd shots && git init -q -b android-test-shots && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "test screens ${GITHUB_SHA::7}" --allow-empty
           git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" android-test-shots
