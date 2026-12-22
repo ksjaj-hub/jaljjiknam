@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">
+  <!-- 지평선(y=212)이 배꼽을 지난다 = 폰이 배꼽 높이에 있다 -->
+  <rect width="300" height="400" fill="#bfe0f2"/>
+  <path d="M0 110h52v102H0zM52 146h44v66H52zM206 132h40v80h-40zM246 92h54v120h-54z" fill="#93bfd8"/>
+  <path d="M10 124h10v14H10zM30 124h10v14H30zM10 152h10v14H10zM30 152h10v14H30zM258 108h10v14h-10zM278 108h10v14h-10zM258 136h10v14h-10zM278 136h10v14h-10zM258 164h10v14h-10z" fill="#d9eef8"/>
+  <rect y="212" width="300" height="188" fill="#d5d9dd"/>
+  <path d="M120 212h60l100 188H20z" fill="#e8ebed"/>
+  <ellipse cx="152" cy="377" rx="50" ry="6" fill="#aeb5bc"/>
+  <!-- 인물 -->
+  <path d="M133 118c0-32 34-32 34 0 0 14 4 26 3 38h-40c-1-12 3-24 3-38z" fill="#3b2a26"/>
+  <path d="M139 232l-3 134h11l5-126 6 126h11l-4-134z" fill="#2f5d8c"/>
+  <path d="M134 364h14v11h-20c0-6 3-8 6-11zM157 364h13c4 3 7 5 7 11h-20z" fill="#fff"/>
+  <path d="M145 128h10v14h-10z" fill="#e3ae8e"/>
+  <path d="M136 141c8-4 20-4 28 0 9 3 11 10 12 20l5 52-9 1-6-38 4 70h-40l4-70-6 38-9-1 5-52c1-10 3-17 12-20z" fill="#e4572e"/>
+  <path d="M119 213h9l-1 10h-7zM172 214l9-1v10h-8z" fill="#f0bd9d"/>
+  <path d="M144 139h12l-6 12z" fill="#fff"/>
+  <ellipse cx="150" cy="117" rx="12" ry="15" fill="#f0bd9d"/>
+  <path d="M137 115c1-16 25-18 26 0-7-1-12-4-15-8-2 4-6 7-11 8z" fill="#3b2a26"/>
+  <path d="M146 124q4 3 8 0" fill="none" stroke="#a8543f" stroke-width="1.5" stroke-linecap="round"/>
+</svg>
