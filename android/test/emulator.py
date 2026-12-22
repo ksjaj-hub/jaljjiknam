@@ -50,14 +50,14 @@ print("screen", w, h, "sdk", adb("shell", "getprop", "ro.build.version.sdk").str
 urllib.request.urlretrieve("https://storage.googleapis.com/mediapipe-assets/pose.jpg", "pose.jpg")
 photo = Image.open("pose.jpg").convert("RGB")
 
-def screen(name, scale, center, sideways=False):
+def screen(name, scale, center, sideways=False, at=.5):
     """위아래가 검은 카메라 화면 흉내. scale: 3:4 미리보기 높이에 대한 사람 키 비율"""
     tall = w * 4 // 3
     vw, vh = (tall, w) if sideways else (w, tall)
     view = Image.new("RGB", (vw, vh), (120, 170, 215))
     k = scale * vh / 400
     p = photo.resize((int(1000 * k), int(667 * k)))
-    view.paste(p, (int(vw / 2 - 495 * k), int(center * vh - 438 * k)))
+    view.paste(p, (int(vw * at - 495 * k), int(center * vh - 438 * k)))
     if sideways: view = view.rotate(-90, expand=True)  # 폰의 오른쪽이 위
     full = Image.new("RGB", (w, h))
     full.paste(view, (0, int((h - tall) * .35)))
@@ -75,6 +75,8 @@ time.sleep(6)
 adb("shell", "mkdir", "-p", f"/sdcard/Android/data/{PKG}/files", check=False)
 screen("good.png", .72, .5)
 screen("far.png", .4, .5)
+screen("space.png", .36, .7, at=.667)
+screen("bust.png", 1.6, .94)
 one = photo.crop((230, 225, 770, 650)).resize((w // 2, w // 2 * 425 // 540))  # 두 사람이 멀찍이 선 사진
 pair = Image.new("RGB", (w, w * 4 // 3), (120, 170, 215))
 for x in (0, w // 2): pair.paste(one, (x, w // 2))
@@ -110,6 +112,15 @@ tap("장면 바꾸기", overlay=True); time.sleep(1); tap("음식", overlay=True
 adb("emu", "sensor", "set", "acceleration", "0:7:7"); expect("08c-food", "바로 위에서")
 adb("emu", "sensor", "set", "acceleration", "0:0.1:9.81"); expect("08d-food-flat", "좋아요")
 tap("장면 바꾸기", overlay=True); time.sleep(1); tap("소리로도 듣기", overlay=True); time.sleep(4); shot("08e-voice")
+
+# 인스타 장면
+def scene(name):
+    tap("장면 바꾸기", overlay=True); time.sleep(1); tap(name, overlay=True)
+adb("emu", "sensor", "set", "acceleration", "0:9.81:0")
+open_image("good.png"); scene("여백 샷"); expect("09-space-big", "세 걸음 물러나")
+open_image("space.png"); expect("09b-space", "좋아요")
+scene("뒷모습"); expect("09c-back-front", "뒤돌아")
+scene("안 보는 척"); open_image("bust.png"); expect("09d-candid", "말을 걸면서")
 
 # 안내가 카메라 버튼 터치를 막지 않는지: 안내 위와 미리보기 가운데를 눌러 봐요
 top = int((h - w * 4 // 3) * .35)

@@ -68,6 +68,20 @@ public class GuideTest {
         check("group", group(.2f, .8f), phone(0, 0, 0), "붙");
         check("group", group(.1f, .4f, .7f), phone(0, 0, 0), "옆 사람");
     }
+    private static Guide.Person look(Guide.Person p, float turn, float facing) { p.turn = turn; p.facing = facing; return p; }
+    @Test public void insta() {
+        Guide.Phone still = phone(0, 0, 0);
+        check("space", person(.66f, .55f, .57f, .61f, .72f, .9f, 150), still, null);
+        check("space", null, still, "못 찾았어요");
+        check("space", FULL, still, "커요");
+        check("space", person(.5f, .55f, .57f, .61f, .72f, .9f, 150), still, "세로선");
+        check("space", person(.66f, .8f, .81f, .82f, .86f, .9f, 150), still, "너무 작아요");
+        check("candid", look(person(.5f, .17f, .32f, .52f, 1, 1.6f, 150), .9f, .2f), still, null);
+        check("candid", look(person(.5f, .17f, .32f, .52f, 1, 1.6f, 150), .05f, .2f), still, "먼 곳");
+        check("back", look(person(.66f, .4f, .43f, .5f, .7f, .95f, 150), 0, -.1f), still, null);
+        check("back", look(person(.66f, .4f, .43f, .5f, .7f, .95f, 150), 0, .1f), still, "뒤돌아");
+        assertTrue(Guide.find("candid").ready.contains("여러 장"));
+    }
     @Test public void food() {
         check("food", null, phone(40, 88, 0), null); // 눕히면 좌우 기울기는 뜻이 없음
         check("food", null, phone(0, 30, 0), "바로 위");

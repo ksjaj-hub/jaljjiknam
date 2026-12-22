@@ -169,7 +169,7 @@ public class GuideService extends Service implements SensorEventListener {
         } catch (JSONException e) {
             Log.e(TAG, "맞출 선을 읽지 못함", e);
         }
-        if (rule.kind == Guide.Kind.TRAVEL) {
+        if (rule.kind == Guide.Kind.TRAVEL || rule.kind == Guide.Kind.SPACE) {
             lines.add(new Guide.Line(1 / 3f, "", true));
             lines.add(new Guide.Line(2 / 3f, "", true));
         }
@@ -403,6 +403,8 @@ public class GuideService extends Service implements SensorEventListener {
             next.hip = (next.hip + person.hip) / 2;
             next.foot = (next.foot + person.foot) / 2;
             next.light = (next.light + person.light) / 2;
+            next.turn = (next.turn + person.turn) / 2;
+            next.facing = (next.facing + person.facing) / 2;
         }
         person = next;
     }
@@ -418,6 +420,10 @@ public class GuideService extends Service implements SensorEventListener {
         next.hip = middle(at, 23, 24);
         next.foot = Math.max(Math.max(at.get(29).y(), at.get(30).y()), Math.max(at.get(31).y(), at.get(32).y()));
         next.light = faceLight(view, at);
+        // 고개를 돌리면 코가 두 귀의 가운데에서 벗어나요
+        float ears = Math.max(Math.abs(at.get(7).x() - at.get(8).x()), 0.001f);
+        next.turn = Math.min(2, Math.abs(at.get(0).x() - (at.get(7).x() + at.get(8).x()) / 2) / ears);
+        next.facing = at.get(11).x() - at.get(12).x();
         return next;
     }
 

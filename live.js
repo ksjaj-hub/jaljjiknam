@@ -24,6 +24,8 @@ function readPerson(points, light) {
   const mid = (a, b, key = "y") => (points[a][key] + points[b][key]) / 2;
   const eye = mid(2, 5);
   const shoulder = mid(11, 12);
+  // 고개를 돌리면 코가 두 귀의 가운데에서 벗어나요
+  const ears = Math.max(Math.abs(points[7].x - points[8].x), 0.001);
   return {
     x: mid(11, 12, "x"),
     left: Math.min(points[11].x, points[12].x),
@@ -34,6 +36,8 @@ function readPerson(points, light) {
     hip: mid(23, 24),
     foot: Math.max(points[29].y, points[30].y, points[31].y, points[32].y),
     light,
+    turn: Math.min(2, Math.abs(points[0].x - mid(7, 8, "x")) / ears),
+    facing: points[11].x - points[12].x,
   };
 }
 
@@ -53,7 +57,7 @@ function readTilt(gravity, state) {
 
 function liveView(scene) {
   const rule = LIVE[scene.id];
-  const needsPerson = ["full", "bust", "travel", "group"].includes(rule.kind);
+  const needsPerson = NEEDS_PERSON.includes(rule.kind);
   const guides = scene.guides.map((g) => `<span style="top:${g.y}%"><b>${g.text}</b></span>`).join("");
 
   app.innerHTML = `
