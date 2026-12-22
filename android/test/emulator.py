@@ -15,9 +15,9 @@ def shot(name):
     with open(f"{OUT}/{name}.png", "wb") as f:
         f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
 
-def tap(label, scroll=False):
+def tap(label, scroll=False, overlay=False):
     for _ in range(10):
-        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False)
+        adb("shell", "uiautomator", "dump", *(["--windows"] if overlay else []), "/sdcard/ui.xml", check=False)
         xml = adb("shell", "cat", "/sdcard/ui.xml", check=False)
         m = re.search(r'(?:text|content-desc)="%s"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % re.escape(label), xml)
         if m and int(m[4]) - int(m[2]) > 40 and int(m[4]) < h - 60:
@@ -35,10 +35,11 @@ def last():
 
 def expect(name, want, seconds=12):
     end = time.time() + seconds
-    while time.time() < end and want not in last():
-        time.sleep(.5)
-    time.sleep(1)
     got = last()
+    while time.time() < end and want not in got:
+        time.sleep(.5)
+        got = last()
+    time.sleep(.7)
     ok = want in got
     print("OK  " if ok else "FAIL", name, "|", got)
     if not ok: failed.append(name)
@@ -74,6 +75,11 @@ time.sleep(6)
 adb("shell", "mkdir", "-p", f"/sdcard/Android/data/{PKG}/files", check=False)
 screen("good.png", .72, .5)
 screen("far.png", .4, .5)
+one = photo.crop((230, 225, 770, 650)).resize((w // 2, w // 2 * 425 // 540))  # 두 사람이 멀찍이 선 사진
+pair = Image.new("RGB", (w, w * 4 // 3), (120, 170, 215))
+for x in (0, w // 2): pair.paste(one, (x, w // 2))
+full = Image.new("RGB", (w, h)); full.paste(pair, (0, int((h - w * 4 // 3) * .35))); full.save("pair.png")
+adb("push", "pair.png", f"/sdcard/Android/data/{PKG}/files/pair.png")
 screen("side.png", .72, .5, sideways=True)
 shot("01-home")
 adb("logcat", "-c")
@@ -86,7 +92,7 @@ time.sleep(6)
 shot("02-camera-app")
 print("front:", re.findall(r"topResumedActivity=.*", adb("shell", "dumpsys", "activity", "activities"))[:1])
 adb("emu", "sensor", "set", "acceleration", "0:9.81:0")
-open_image("good.png"); expect("03-good", "좋아요")
+open_image("good.png"); expect("03-good", "좋아요"); expect("03b-say", "한쪽 발만")
 adb("emu", "sensor", "set", "acceleration", "1.4:9.7:0"); expect("04-roll", "기울었어요")
 adb("emu", "sensor", "set", "acceleration", "0:9.81:0"); expect("05-level-again", "좋아요")
 open_image("far.png"); expect("06-far", "다가가세요")
@@ -94,6 +100,16 @@ adb("emu", "sensor", "set", "acceleration", "0:9.4:-2.6"); expect("06b-low", "�
 adb("emu", "sensor", "set", "acceleration", "9.81:0:0")
 open_image("side.png"); expect("06c-side", "좋아요")
 adb("emu", "sensor", "set", "acceleration", "9.7:1.4:0"); expect("06d-side-roll", "기울었어요")
+
+# 카메라를 닫지 않고 장면 바꾸기
+adb("emu", "sensor", "set", "acceleration", "0:9.81:0")
+open_image("pair.png"); time.sleep(3)
+tap("장면 바꾸기", overlay=True); time.sleep(1); shot("08-panel")
+tap("단체", overlay=True); expect("08b-group", "붙")
+tap("장면 바꾸기", overlay=True); time.sleep(1); tap("음식", overlay=True)
+adb("emu", "sensor", "set", "acceleration", "0:7:7"); expect("08c-food", "바로 위에서")
+adb("emu", "sensor", "set", "acceleration", "0:0.1:9.81"); expect("08d-food-flat", "좋아요")
+tap("장면 바꾸기", overlay=True); time.sleep(1); tap("소리로도 듣기", overlay=True); time.sleep(4); shot("08e-voice")
 
 # 안내가 카메라 버튼 터치를 막지 않는지: 안내 위와 미리보기 가운데를 눌러 봐요
 top = int((h - w * 4 // 3) * .35)

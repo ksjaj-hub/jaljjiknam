@@ -85,7 +85,7 @@ function sceneView(scene) {
     start.textContent = "기본 카메라로 안내받기";
     start.addEventListener("click", (event) => {
       event.preventDefault();
-      native.start(scene.id, JSON.stringify(scene.guides));
+      native.start(scene.id, JSON.stringify(SCENES.map(({ id, name, guides, say }) => ({ id, name, guides, say }))));
     });
   }
 

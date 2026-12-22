@@ -8,7 +8,7 @@ android {
         minSdk 29
         targetSdk 36
         versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()) // 빌드할 때마다 올라가요
-        versionName "0.2"
+        versionName "0.3"
         ndk { abiFilters "arm64-v8a" }
     }
     // 시험판을 덮어쓰기로 업데이트하려고 늘 같은 열쇠로 서명해요.

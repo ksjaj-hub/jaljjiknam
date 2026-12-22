@@ -257,6 +257,45 @@ const SCENES = [
     ],
   },
   {
+    id: "group",
+    group: "people",
+    name: "단체",
+    steps: [
+      { do: "가운데 한두 명을 먼저 세우고 양옆에 붙이세요", why: "가운데를 정해 두면 줄이 넓게 퍼지지 않아요." },
+      { do: "폰을 눈높이보다 조금 높이 드세요", why: "뒤에 선 사람 얼굴까지 다 보여요." },
+      { do: "한 번에 다섯 장 넘게 찍으세요", why: "그래야 모두 눈 뜬 사진이 남아요." },
+    ],
+    say: "다 같이 손 흔들어 볼까? 여러 장 찍을게.",
+    mistake: "한 장만 찍은 사진. 꼭 한 명은 눈을 감아요.",
+    pros: [
+      { who: "짐 리처드슨, 내셔널지오그래픽 사진가", tip: "가운데 한두 명을 중심으로 사람을 더하고, 양 끝에 설 사람을 정해 넓게 퍼지지 않게 한다. 모두 눈을 뜨게 하려면 여러 장 찍는다.", link: "https://www.nationalgeographic.com/photography/article/group-photos-richardson" },
+    ],
+    good: {
+      image: "images/group-good.svg",
+      alt: "다섯 명이 가운데로 모여 서고 모두의 얼굴이 보이는 단체 사진",
+      notes: [
+        { y: 14, text: "머리 위는 조금만" },
+        { y: 47, text: "얼굴이 모두 보이게" },
+        { y: 80, text: "어깨가 닿게 붙기" },
+      ],
+    },
+    bad: {
+      image: "images/group-bad.svg",
+      alt: "네 명이 멀찍이 떨어져 서서 양 끝 사람이 잘리고 한 명은 눈을 감은 사진",
+      notes: [
+        { y: 20, text: "하늘만 넓어요" },
+        { y: 58, text: "눈을 감았어요" },
+        { y: 78, text: "양 끝이 잘렸어요" },
+      ],
+    },
+    guides: [],
+    checks: [
+      { q: "모두의 얼굴이 보이나요?", fix: "폰을 조금 높이 들고, 가려진 사람을 옆으로 옮기세요." },
+      { q: "모두 눈을 떴나요?", fix: "그 자리에서 다섯 장 넘게 이어서 찍으세요." },
+      { q: "양 끝 사람이 잘리지 않았나요?", fix: "한 걸음 물러나거나 서로 더 붙으라고 하세요." },
+    ],
+  },
+  {
     id: "nature",
     group: "background",
     name: "산과 바다",
@@ -494,6 +533,46 @@ const SCENES = [
       { q: "벽과 창문의 세로선이 반듯한가요?", fix: "폰을 가슴 높이에서 똑바로 세우고 다시 찍으세요." },
       { q: "바닥과 테이블이 깔끔한가요?", fix: "옷, 전선, 휴지를 치우고 다시 찍으세요." },
       { q: "방의 구조가 보이나요?", fix: "벽 앞 말고 방 모서리로 옮겨 서세요." },
+    ],
+  },
+  {
+    id: "food",
+    group: "background",
+    name: "음식",
+    steps: [
+      { do: "창가에 앉고 플래시는 끄세요", why: "플래시를 켜면 음식이 딱딱하고 번들거려 보여요." },
+      { do: "음식 바로 위에서 폰을 눕히세요", why: "폰으로 비스듬히 찍으면 그릇이 찌그러져 보여요." },
+      { do: "60cm쯤 떨어지고 주변을 치우세요", why: "너무 가까우면 폰이 초점을 못 맞춰요." },
+    ],
+    moment: "음식이 나온 직후, 한 입 먹기 전에 찍으세요.",
+    mistake: "내 그림자가 드리운 사진. 창을 등지지 말고 옆에 두세요.",
+    pros: [
+      { who: "레베카 헤일, 내셔널지오그래픽 스튜디오 사진가", tip: "폰은 45도로 찍으면 모양이 틀어지니 바로 위에서 찍는다. 창문처럼 크고 부드러운 빛을 쓰고 플래시와 조명은 끈다.", link: "https://www.nationalgeographic.com/culture/article/5-tips-for-photographing-food-on-your-phone" },
+      { who: "대니얼 크리거, 음식 사진가", tip: "폰은 너무 가까우면 잘 못 찍으니 60~120cm 떨어진다. 접시와 냅킨, 수저 정도만 남기고 식탁을 치운다.", link: "https://www.timeout.com/newyork/restaurants/make-your-instagram-shots-better-with-five-tips-from-daniel-krieger" },
+    ],
+    good: {
+      image: "images/food-good.svg",
+      alt: "바로 위에서 찍어 그릇이 동그랗고 주변이 깔끔한 음식 사진",
+      notes: [
+        { y: 20, text: "빛은 창문에서" },
+        { y: 51, text: "그릇은 동그랗게" },
+        { y: 84, text: "수저만 살짝" },
+      ],
+    },
+    bad: {
+      image: "images/food-bad.svg",
+      alt: "비스듬히 찍어 그릇이 찌그러지고 그림자와 휴지, 영수증이 보이는 음식 사진",
+      notes: [
+        { y: 10, text: "조명이 번졌어요" },
+        { y: 45, text: "주변이 어수선해요" },
+        { y: 84, text: "그림자가 졌어요" },
+      ],
+    },
+    guides: [],
+    checks: [
+      { q: "그릇이 찌그러지지 않았나요?", fix: "음식 바로 위에서 폰을 식탁과 나란히 눕히세요." },
+      { q: "내 그림자가 없나요?", fix: "창이 옆에 오도록 자리를 옮기세요." },
+      { q: "그릇 주변이 깔끔한가요?", fix: "휴지, 영수증, 폰을 치우고 다시 찍으세요." },
     ],
   },
 ];

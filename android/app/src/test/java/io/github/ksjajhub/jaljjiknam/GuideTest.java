@@ -52,6 +52,27 @@ public class GuideTest {
         check("building", null, phone(0, -10, 0), "위로 꺾");
         check("street", null, phone(0, 0, 0), null);
     }
+    private static Guide.Person at(float x) {
+        Guide.Person p = person(x, .3f, .35f, .42f, .6f, .9f, 150);
+        p.left = x - .06f; p.right = x + .06f;
+        return p;
+    }
+    private static Guide.Person group(float... xs) {
+        java.util.List<Guide.Person> all = new java.util.ArrayList<>();
+        for (float x : xs) all.add(at(x));
+        return Guide.together(all);
+    }
+    @Test public void groups() {
+        check("group", group(.7f, .3f, .5f), phone(0, 0, 0), null);
+        check("group", group(.5f), phone(0, 0, 0), "모두");
+        check("group", group(.2f, .8f), phone(0, 0, 0), "붙");
+        check("group", group(.1f, .4f, .7f), phone(0, 0, 0), "옆 사람");
+    }
+    @Test public void food() {
+        check("food", null, phone(40, 88, 0), null); // 눕히면 좌우 기울기는 뜻이 없음
+        check("food", null, phone(0, 30, 0), "바로 위");
+        check("food", null, phone(0, 75, 0), "조금 더");
+    }
     @Test public void sideways() { // 가로로 들면 세로 시야가 3/4로 좁아져요
         assertEquals(Preview.WIDE * .75f, Preview.half(540, 720, 1, true), .001f);
         assertEquals(Preview.WIDE * .5625f, Preview.half(540, 960, 1, true), .001f);

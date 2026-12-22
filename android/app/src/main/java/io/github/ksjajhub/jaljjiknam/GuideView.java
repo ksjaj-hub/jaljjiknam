@@ -119,6 +119,12 @@ final class GuideView extends View {
         float x = box.left + icon + (box.width() - icon) / 2;
         // 한 줄에 안 들어가면 문장 사이에서 두 줄로 나눠요
         int cut = message.indexOf(". ");
+        if (cut < 0) { // 문장이 하나면 가운데에 가장 가까운 띄어쓰기에서
+            for (int i = message.indexOf(' '); i > 0; i = message.indexOf(' ', i + 1)) {
+                if (cut < 0 || Math.abs(i - message.length() / 2) < Math.abs(cut - message.length() / 2)) cut = i;
+            }
+            if (cut > 0) cut--;
+        }
         if (text.measureText(message) > room && cut > 0) {
             String first = message.substring(0, cut + 1), second = message.substring(cut + 2);
             fit(room, first, second, 17);

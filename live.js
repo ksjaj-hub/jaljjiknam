@@ -26,6 +26,8 @@ function readPerson(points, light) {
   const shoulder = mid(11, 12);
   return {
     x: mid(11, 12, "x"),
+    left: Math.min(points[11].x, points[12].x),
+    right: Math.max(points[11].x, points[12].x),
     top: eye - (shoulder - eye) * 0.75, // 정수리는 눈과 어깨 거리로 짐작
     eye,
     shoulder,
@@ -40,7 +42,7 @@ function readTilt(gravity, state) {
   const { x, y, z } = gravity;
   if (x == null || Math.hypot(x, y, z) < 1) return null;
   const upright = Math.abs(y) > Math.abs(x);
-  if (upright) state.sign = Math.sign(y);
+  if (upright && Math.abs(y) > 4) state.sign = Math.sign(y); // 눕혔을 때는 전 값을 유지
   const down = z * state.sign;
   return {
     upright,
@@ -51,7 +53,7 @@ function readTilt(gravity, state) {
 
 function liveView(scene) {
   const rule = LIVE[scene.id];
-  const needsPerson = ["full", "bust", "travel"].includes(rule.kind);
+  const needsPerson = ["full", "bust", "travel", "group"].includes(rule.kind);
   const guides = scene.guides.map((g) => `<span style="top:${g.y}%"><b>${g.text}</b></span>`).join("");
 
   app.innerHTML = `
@@ -164,7 +166,7 @@ function liveView(scene) {
     if (waiting !== text) { waiting = text; waitingSince = now; }
     if (shown !== undefined && now - waitingSince < 500) return;
     shown = text;
-    advice.textContent = text ?? "좋아요. 지금 찍으세요";
+    advice.textContent = text ?? rule.ready ?? "좋아요. 지금 찍으세요";
     app.classList.toggle("is-ready", text === null);
     if (text === null) navigator.vibrate?.(60);
   }
@@ -179,18 +181,19 @@ function liveView(scene) {
         canvas.width = v.tall ? 384 : 512;
         canvas.height = v.tall ? 512 : 384;
         pen.drawImage(video, v.sx, v.sy, v.sw, v.sh, 0, 0, canvas.width, canvas.height);
-        const points = detector.detectForVideo(canvas, started).landmarks[0];
-        const next = readPerson(points, points && faceLight(points));
+        const all = detector.detectForVideo(canvas, started).landmarks;
+        const isGroup = rule.kind === "group";
+        const next = isGroup ? together(all.map((p) => readPerson(p, 255))) : readPerson(all[0], all[0] && faceLight(all[0]));
         if (!next) { missed += 1; if (missed > 4) person = null; }
         else {
           missed = 0;
-          if (person) for (const key in next) next[key] = person[key] + (next[key] - person[key]) * 0.5;
+          if (person && !isGroup) for (const key in next) next[key] = person[key] + (next[key] - person[key]) * 0.5;
           person = next;
         }
       }
-      level.hidden = !phone;
+      level.hidden = !phone || rule.kind === "flat";
       if (phone) level.style.transform = `rotate(${phone.roll}deg)`;
-      show(needsPerson && !detector ? "분석 도구를 받는 중이에요" : v.tall && phone && !phone.upright ? "폰을 세로로 드세요"
+      show(needsPerson && !detector ? "분석 도구를 받는 중이에요" : rule.kind !== "flat" && v.tall && phone && !phone.upright ? "폰을 세로로 드세요"
         : advise(rule, person, phone, v.half));
     }
     timer = setTimeout(tick, Math.max(30, 120 - (performance.now() - started)));
@@ -222,7 +225,7 @@ function liveView(scene) {
       tick();
       navigator.wakeLock?.request("screen").then((lock) => { if (running) wakeLock = lock; else lock.release(); }).catch(() => {});
       if (needsPerson) {
-        getDetector().then((d) => { detector = d; }, () => {
+        getDetector().then(async (d) => { await d.setOptions({ numPoses: rule.kind === "group" ? 5 : 1 }); detector = d; }, () => {
           if (!running) return;
           stop();
           liveView(scene);

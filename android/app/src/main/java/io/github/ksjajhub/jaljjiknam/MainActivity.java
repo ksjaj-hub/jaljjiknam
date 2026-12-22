@@ -28,12 +28,12 @@ public class MainActivity extends Activity {
     private static final String HOME = "file:///android_asset/";
     private WebView web;
     private ValueCallback<Uri[]> picked;
-    private String scene = "fullbody", guides = "[]";
+    private String scene = "fullbody", scenes = "[]";
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        if (state != null) { scene = state.getString("scene", scene); guides = state.getString("guides", guides); }
+        if (state != null) { scene = state.getString("scene", scene); scenes = state.getString("scenes", scenes); }
 
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
@@ -82,8 +82,8 @@ public class MainActivity extends Activity {
     /** 웹 화면의 "기본 카메라로 안내받기" 버튼이 불러요 */
     private final class Bridge {
         @JavascriptInterface
-        public void start(String id, String lines) {
-            runOnUiThread(() -> { scene = id; guides = lines; begin(); });
+        public void start(String id, String all) {
+            runOnUiThread(() -> { scene = id; scenes = all; begin(); });
         }
     }
 
@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putString("scene", scene);
-        state.putString("guides", guides);
+        state.putString("scenes", scenes);
         web.saveState(state);
     }
 
@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
             return;
         }
         startForegroundService(new Intent(this, GuideService.class)
-            .putExtra("scene", scene).putExtra("guides", guides).putExtra("result", result).putExtra("data", data));
+            .putExtra("scene", scene).putExtra("scenes", scenes).putExtra("result", result).putExtra("data", data));
         open(new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA), "카메라 앱을 직접 열어 주세요");
     }
 

@@ -2,7 +2,7 @@ package io.github.ksjajhub.jaljjiknam;
 
 /** 웹앱의 guide.js와 같은 판단 규칙이에요. 한쪽을 고치면 다른 쪽도 고쳐 주세요. */
 final class Guide {
-    enum Kind { FULL, BUST, TRAVEL, HORIZON, PLACE }
+    enum Kind { FULL, BUST, TRAVEL, GROUP, HORIZON, PLACE, FLAT }
 
     enum Move { NONE, UP, DOWN, LEFT, RIGHT, CLOSER, BACK, TILT_UP, TILT_DOWN, LEVEL }
 
@@ -22,7 +22,10 @@ final class Guide {
 
     /** 화면 속 위치. 0 = 맨 위, 1 = 맨 아래. light는 얼굴 밝기 0~255 */
     static final class Person {
-        float x, top, eye, shoulder, hip, foot, light;
+        float x, top, eye, shoulder, hip, foot, light, left, right;
+        // 단체는 모두를 합쳐요. gap: 옆 사람과 가장 넓은 간격
+        int count = 1;
+        float gap;
     }
 
     /** roll: 좌우 기울기(도), pitch: 아래를 볼수록 +(도), shake: 흔들림 */
@@ -36,15 +39,16 @@ final class Guide {
         final Kind kind;
         final int zoom;
         boolean steady, upright;
-        String dark;
+        String dark, ready = "좋아요. 지금 찍으세요";
         float[] lines = {};
 
         Rule(String id, Kind kind, int zoom) { this.id = id; this.kind = kind; this.zoom = zoom; }
         Rule dark(String text) { dark = text; return this; }
+        Rule ready(String text) { ready = text; return this; }
         Rule steady() { steady = true; return this; }
         Rule upright() { upright = true; return this; }
         Rule lines(float... at) { lines = at; return this; }
-        boolean needsPerson() { return kind == Kind.FULL || kind == Kind.BUST || kind == Kind.TRAVEL; }
+        boolean needsPerson() { return kind == Kind.FULL || kind == Kind.BUST || kind == Kind.TRAVEL || kind == Kind.GROUP; }
     }
 
     static final Rule[] RULES = {
@@ -60,9 +64,28 @@ final class Guide {
         new Rule("building", Kind.PLACE, 1).upright(),
         new Rule("city", Kind.PLACE, 2).steady(),
         new Rule("room", Kind.PLACE, 1).upright(),
+        new Rule("group", Kind.GROUP, 1).ready("좋아요. 다섯 장 넘게 찍으세요"),
+        new Rule("food", Kind.FLAT, 1).steady(),
     };
 
     private Guide() {}
+
+    static Person together(java.util.List<Person> people) {
+        Person all = new Person();
+        all.count = people.size();
+        all.top = all.left = 1;
+        people.sort((a, b) -> Float.compare(a.x, b.x));
+        for (int i = 0; i < people.size(); i++) {
+            Person p = people.get(i);
+            all.top = Math.min(all.top, p.top);
+            all.foot = Math.max(all.foot, p.foot);
+            all.left = Math.min(all.left, p.left);
+            all.right = Math.max(all.right, p.right);
+            if (i > 0) all.gap = Math.max(all.gap, p.x - people.get(i - 1).x);
+        }
+        all.x = (all.left + all.right) / 2;
+        return all;
+    }
 
     static Rule find(String id) {
         for (Rule rule : RULES) if (rule.id.equals(id)) return rule;
@@ -72,7 +95,10 @@ final class Guide {
     /** 고칠 것이 있으면 문장을, 없으면 null을 돌려줘요. half: 화면 세로 시야각 절반의 탄젠트 */
     static Advice advise(Rule rule, Person p, Phone phone, float half) {
         if (rule.needsPerson() && p == null) return new Advice("사람을 화면에 담으세요", Move.NONE);
-        if (phone != null && Math.abs(phone.roll) > 2.5) return new Advice("기울었어요. 수평을 맞추세요", Move.LEVEL);
+        if (rule.kind == Kind.FLAT && phone != null) { // 음식: 좌우 기울기 대신 눕힌 정도를 봐요
+            if (phone.pitch < 60) return new Advice("음식 바로 위에서 폰을 눕히세요", Move.TILT_DOWN);
+            if (phone.pitch < 84) return new Advice("거의 됐어요. 조금 더 눕히세요", Move.TILT_DOWN);
+        } else if (phone != null && Math.abs(phone.roll) > 2.5) return new Advice("기울었어요. 수평을 맞추세요", Move.LEVEL);
         double horizon = phone == null ? 0 : 0.5 - Math.tan(Math.toRadians(phone.pitch)) / (2 * half);
 
         if (rule.kind == Kind.FULL) {
@@ -108,6 +134,13 @@ final class Guide {
             float off = p.x < 0.5f ? p.x - 1 / 3f : p.x - 2 / 3f; // 가까운 세로선에서 벗어난 정도
             if (off > 0.09) return new Advice("폰을 오른쪽으로 돌려 상대를 세로선에 맞추세요", Move.RIGHT);
             if (off < -0.09) return new Advice("폰을 왼쪽으로 돌려 상대를 세로선에 맞추세요", Move.LEFT);
+        }
+        if (rule.kind == Kind.GROUP) {
+            if (p.count < 2) return new Advice("모두 화면에 담으세요", Move.BACK);
+            if (p.left < 0.06 || p.right > 0.94) return new Advice("옆 사람이 잘려요. 한 걸음 물러나세요", Move.BACK);
+            if (p.top < 0.04) return new Advice("머리가 잘려요. 뒤로 물러나세요", Move.BACK);
+            if (p.gap > 0.35) return new Advice("사이가 멀어요. 서로 붙으라고 하세요", Move.NONE);
+            if (p.foot - p.top < 0.25) return new Advice("사람이 작아요. 두 걸음 다가가세요", Move.CLOSER);
         }
         if (rule.kind == Kind.HORIZON && phone != null) {
             float near = rule.lines[0];
