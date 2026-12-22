@@ -34,7 +34,7 @@ jobs:
           S="$ANDROID_HOME/cmdline-tools/latest/bin"
           export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
           IMG="system-images;android-35;google_apis;x86_64"
-          yes | "$S/sdkmanager" emulator "$IMG" > /dev/null
+          (yes || true) | "$S/sdkmanager" emulator "$IMG" > /dev/null
           echo no | "$S/avdmanager" create avd -n t -k "$IMG" -d pixel_7
           "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -memory 4096 -gpu swiftshader_indirect -camera-back virtualscene > emu.log 2>&1 &
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
