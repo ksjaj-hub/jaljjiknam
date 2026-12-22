@@ -34,6 +34,8 @@ import android.os.Vibrator;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.Gravity;
+import android.view.Surface;
+import android.view.View;
 import android.view.WindowManager;
 import android.widget.TextView;
 
@@ -322,6 +324,10 @@ public class GuideService extends Service implements SensorEventListener {
 
     private void show(Guide.Advice advice, int top, int bottom, int turn, boolean right) {
         if (!running) return;
+        // 카메라 앱은 세로로 고정돼 있어요. 화면째 돌아가는 앱에서는 자리가 안 맞으니 숨겨요
+        boolean turned = getSystemService(DisplayManager.class).getDisplay(0).getRotation() != Surface.ROTATION_0;
+        guide.setVisibility(turned ? View.GONE : View.VISIBLE);
+        if (turned) return;
         guide.place(top, bottom, turn);
         int y = Math.max(0, top - guide.bannerHeight());
         if (Math.abs(y - closeAt.y) > 8) {
