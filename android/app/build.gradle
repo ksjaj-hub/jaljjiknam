@@ -7,12 +7,27 @@ android {
         applicationId "io.github.ksjajhub.jaljjiknam"
         minSdk 29
         targetSdk 36
-        versionCode 1
-        versionName "0.1"
-        ndk { abiFilters "arm64-v8a", "x86_64" } // x86_64는 가상 기기 시험용
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()) // 빌드할 때마다 올라가요
+        versionName "0.2"
+        ndk { abiFilters "arm64-v8a" }
+    }
+    // 시험판을 덮어쓰기로 업데이트하려고 늘 같은 열쇠로 서명해요.
+    // 저장소에 공개된 열쇠라 정식 배포 때는 비공개 열쇠로 바꿔야 해요.
+    signingConfigs {
+        testKey {
+            storeFile file("../test-key.p12")
+            storeType "pkcs12"
+            storePassword "android"
+            keyAlias "test"
+            keyPassword "android"
+        }
     }
     buildTypes {
-        release { signingConfig signingConfigs.debug } // 시험판이라 임시 서명을 써요
+        debug {
+            signingConfig signingConfigs.testKey
+            ndk { abiFilters "x86_64" } // 가상 기기 시험용
+        }
+        release { signingConfig signingConfigs.testKey }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -23,12 +38,13 @@ android {
     lint { checkReleaseBuilds false }
 }
 
-// 자세 인식 모델은 웹앱과 같은 파일을 써요
-def copyModel = tasks.register("copyModel", Copy) {
+// 화면과 자세 인식 모델은 웹앱과 같은 파일을 써요
+def copyWeb = tasks.register("copyWeb", Sync) {
+    from("../..") { include "index.html", "*.js", "styles.css", "images/**"; exclude "sw.js" }
     from "../../vendor/mediapipe-1.5.0/pose_landmarker_lite.task"
     into "src/main/assets"
 }
-tasks.named("preBuild") { dependsOn copyModel }
+tasks.named("preBuild") { dependsOn copyWeb }
 
 dependencies {
     implementation "com.google.mediapipe:tasks-vision:1.5.0"

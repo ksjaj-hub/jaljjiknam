@@ -7,12 +7,12 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.graphics.PixelFormat;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -43,7 +43,11 @@ import com.google.mediapipe.tasks.core.BaseOptions;
 import com.google.mediapipe.tasks.vision.core.RunningMode;
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker;
 
-import java.nio.ByteBuffer;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
 import java.util.List;
 
 /** 화면에 보이는 카메라 미리보기를 읽고, 그 위쪽에 고칠 점을 한 문장씩 띄워요. 화면은 저장하지 않아요. */
@@ -51,8 +55,6 @@ public class GuideService extends Service implements SensorEventListener {
     private static final String TAG = "jaljjiknam";
     private static final String STOP = "stop";
     private static final int CAPTURE_WIDTH = 540;
-    private static final int NAVY = Color.rgb(22, 36, 63);
-    private static final int YELLOW = Color.rgb(255, 210, 31);
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private HandlerThread thread;
@@ -61,8 +63,9 @@ public class GuideService extends Service implements SensorEventListener {
     private VirtualDisplay display;
     private ImageReader reader;
     private WindowManager windows;
-    private TextView banner, close;
-    private WindowManager.LayoutParams bannerAt, closeAt;
+    private GuideView guide;
+    private TextView close;
+    private WindowManager.LayoutParams closeAt;
     private int screenWidth, screenHeight;
 
     // worker 스레드에서만 써요
@@ -70,12 +73,12 @@ public class GuideService extends Service implements SensorEventListener {
     private Bitmap frame;
     private int[] area;
     private Guide.Person person;
-    private int missed;
+    private int missed, lastTurn;
 
     private volatile Guide.Rule rule;
     private volatile Guide.Phone phone;
     private volatile boolean running;
-    private int sign = 1;
+    private int side;
 
     // main 스레드에서만 써요
     private String shown = "", waiting = "";
@@ -87,7 +90,7 @@ public class GuideService extends Service implements SensorEventListener {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null || STOP.equals(intent.getAction())) { stopSelf(); return START_NOT_STICKY; }
         if (running) release(); // 장면을 바꿔 다시 시작
-        rule = Guide.RULES[intent.getIntExtra("scene", 0)];
+        rule = Guide.find(intent.getStringExtra("scene"));
 
         NotificationManager notices = getSystemService(NotificationManager.class);
         notices.createNotificationChannel(new NotificationChannel("guide", "촬영 안내", NotificationManager.IMPORTANCE_LOW));
@@ -119,9 +122,10 @@ public class GuideService extends Service implements SensorEventListener {
         display = projection.createVirtualDisplay("guide", width, height, real.densityDpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, reader.getSurface(), null, null);
 
-        addBanner();
+        area = savedArea(height);
+        addGuide(readLines(intent.getStringExtra("guides")));
         holdUntil = SystemClock.uptimeMillis() + 3000;
-        paint("카메라를 " + rule.zoom + "배, 3:4 비율로 맞추세요", false);
+        paint("카메라를 " + rule.zoom + "배, 3:4 비율로 맞추세요", Guide.Move.NONE, false, false);
 
         SensorManager sensors = getSystemService(SensorManager.class);
         Sensor accelerometer = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
@@ -135,48 +139,77 @@ public class GuideService extends Service implements SensorEventListener {
         return START_NOT_STICKY;
     }
 
-    private void addBanner() {
+    /** 웹 화면의 맞출 선을 그대로 받아요. 풍경과 함께 찍을 때는 세로 3분할선을 더해요 */
+    private Guide.Line[] readLines(String json) {
+        List<Guide.Line> lines = new ArrayList<>();
+        try {
+            JSONArray guides = new JSONArray(json == null ? "[]" : json);
+            for (int i = 0; i < guides.length(); i++) {
+                JSONObject line = guides.getJSONObject(i);
+                lines.add(new Guide.Line((float) line.getDouble("y") / 100, line.getString("text"), false));
+            }
+        } catch (JSONException e) {
+            Log.e(TAG, "맞출 선을 읽지 못함", e);
+        }
+        if (rule.kind == Guide.Kind.TRAVEL) {
+            lines.add(new Guide.Line(1 / 3f, "", true));
+            lines.add(new Guide.Line(2 / 3f, "", true));
+        }
+        return lines.toArray(new Guide.Line[0]);
+    }
+
+    /** 전에 찾은 미리보기 자리. 어두운 곳에서 시작해도 바로 쓸 수 있어요 */
+    private int[] savedArea(int height) {
+        SharedPreferences saved = getSharedPreferences("preview", MODE_PRIVATE);
+        int bottom = saved.getInt("bottom", 0);
+        return bottom > 0 && saved.getInt("height", 0) == height ? new int[] {saved.getInt("top", 0), bottom} : null;
+    }
+
+    private void saveArea() {
+        getSharedPreferences("preview", MODE_PRIVATE).edit()
+            .putInt("top", area[0]).putInt("bottom", area[1]).putInt("height", frame.getHeight()).apply();
+    }
+
+    private void addGuide(Guide.Line[] lines) {
         float density = getResources().getDisplayMetrics().density;
         int closeSize = Math.round(48 * density), inset = Math.round(16 * density);
         int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
             | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
 
-        banner = new TextView(this);
-        banner.setTextSize(20);
-        banner.setTypeface(Typeface.DEFAULT_BOLD);
-        banner.setGravity(Gravity.CENTER);
-        banner.setAutoSizeTextTypeUniformWithConfiguration(13, 20, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-        bannerAt = new WindowManager.LayoutParams(screenWidth - inset * 2 - closeSize, Math.round(60 * density),
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            flags | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE, PixelFormat.TRANSLUCENT);
-        bannerAt.alpha = 0.8f; // 이보다 진하면 안드로이드가 아래 카메라 버튼 터치를 막아요
-        bannerAt.gravity = Gravity.TOP | Gravity.LEFT;
-        bannerAt.x = inset;
+        guide = new GuideView(this);
+        guide.setLines(lines, closeSize);
+        WindowManager.LayoutParams guideAt = window(screenWidth, screenHeight, flags | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+        guideAt.alpha = 0.8f; // 이보다 진하면 안드로이드가 아래 카메라 버튼 터치를 막아요
 
         close = new TextView(this);
         close.setText("✕");
         close.setContentDescription("안내 끄기");
         close.setTextSize(20);
         close.setTextColor(Color.WHITE);
-        close.setBackgroundColor(NAVY);
+        close.setBackgroundColor(GuideView.NAVY);
         close.setGravity(Gravity.CENTER);
         close.setOnClickListener(v -> stopSelf());
-        closeAt = new WindowManager.LayoutParams(closeSize, bannerAt.height,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, flags, PixelFormat.TRANSLUCENT);
-        closeAt.gravity = Gravity.TOP | Gravity.LEFT;
+        closeAt = window(closeSize, guide.bannerHeight(), flags);
         closeAt.x = screenWidth - inset - closeSize;
 
-        if (Build.VERSION.SDK_INT >= 28) { // 카메라 구멍 옆까지 쓸 수 있게
-            bannerAt.layoutInDisplayCutoutMode = closeAt.layoutInDisplayCutoutMode =
-                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-        }
-        bannerAt.y = closeAt.y = bannerTop(Preview.guess(screenWidth, screenHeight)[0]);
-        windows.addView(banner, bannerAt);
+        int[] start = area != null ? area : Preview.guess(CAPTURE_WIDTH, reader.getHeight());
+        int top = start[0] * screenWidth / CAPTURE_WIDTH;
+        guide.place(top, start[1] * screenWidth / CAPTURE_WIDTH, 0);
+        closeAt.y = Math.max(0, top - guide.bannerHeight());
+        windows.addView(guide, guideAt);
         windows.addView(close, closeAt);
     }
 
-    /** 미리보기 바로 위에 붙여요. 자리가 모자라면 화면 맨 위에 둬요. */
-    private int bannerTop(int previewTop) { return Math.max(0, previewTop - bannerAt.height); }
+    private static WindowManager.LayoutParams window(int width, int height, int flags) {
+        WindowManager.LayoutParams at = new WindowManager.LayoutParams(width, height,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, flags, PixelFormat.TRANSLUCENT);
+        at.gravity = Gravity.TOP | Gravity.LEFT;
+        at.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30 // 카메라 구멍 옆까지 쓸 수 있게
+            ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        if (Build.VERSION.SDK_INT >= 30) at.setFitInsetsTypes(0);
+        return at;
+    }
 
     private void tick() {
         if (!running) return;
@@ -189,17 +222,20 @@ public class GuideService extends Service implements SensorEventListener {
             }
             if (readScreen()) {
                 int[] found = findPreview();
-                if (found != null) area = found;
+                if (found != null && !java.util.Arrays.equals(found, area)) { area = found; saveArea(); }
                 if (area == null) area = Preview.guess(frame.getWidth(), frame.getHeight());
-                if (detector != null) detect(started);
-                String advice = Guide.advise(rule, person, phone,
-                    Preview.half(frame.getWidth(), area[1] - area[0], rule.zoom));
-                int top = area[0] * screenWidth / frame.getWidth();
-                main.post(() -> show(advice, top));
+                Guide.Phone now = phone;
+                int turn = now == null ? 0 : now.side;
+                if (detector != null) detect(started, turn);
+                Guide.Advice advice = Guide.advise(rule, person, now,
+                    Preview.half(frame.getWidth(), area[1] - area[0], rule.zoom, turn != 0));
+                int top = area[0] * screenWidth / frame.getWidth(), bottom = area[1] * screenWidth / frame.getWidth();
+                boolean right = person != null && person.x < 0.5f;
+                main.post(() -> show(advice, top, bottom, turn, right));
             }
         } catch (RuntimeException e) {
             Log.e(TAG, "분석 실패", e);
-            main.post(() -> { if (running) paint("안내를 만들지 못했어요. 껐다가 다시 켜세요", false); });
+            main.post(() -> { if (running) paint("안내를 만들지 못했어요. 껐다가 다시 켜세요", Guide.Move.NONE, false, false); });
             return;
         }
         worker.postDelayed(this::tick, Math.max(30, 150 - (SystemClock.uptimeMillis() - started)));
@@ -212,8 +248,7 @@ public class GuideService extends Service implements SensorEventListener {
                 Image.Plane plane = image.getPlanes()[0];
                 int stride = plane.getRowStride() / plane.getPixelStride();
                 Bitmap wide = Bitmap.createBitmap(stride, image.getHeight(), Bitmap.Config.ARGB_8888);
-                ByteBuffer pixels = plane.getBuffer();
-                wide.copyPixelsFromBuffer(pixels);
+                wide.copyPixelsFromBuffer(plane.getBuffer());
                 frame = Bitmap.createBitmap(wide, 0, 0, image.getWidth(), image.getHeight());
             }
         }
@@ -233,8 +268,12 @@ public class GuideService extends Service implements SensorEventListener {
         return (Color.red(color) * 30 + Color.green(color) * 59 + Color.blue(color) * 11) / 100;
     }
 
-    private void detect(long now) {
-        Bitmap view = Bitmap.createBitmap(frame, 0, area[0], frame.getWidth(), area[1] - area[0]);
+    private void detect(long now, int turn) {
+        if (turn != lastTurn) { lastTurn = turn; person = null; } // 방향을 바꾸면 위치를 처음부터
+        // 가로로 들면 카메라 화면은 그대로이고 피사체가 옆으로 누워 보여서 바로 세워요
+        Matrix upright = new Matrix();
+        upright.postRotate(-90 * turn);
+        Bitmap view = Bitmap.createBitmap(frame, 0, area[0], frame.getWidth(), area[1] - area[0], upright, true);
         // createBitmap은 크기가 같으면 원본을 돌려줘요. 원본은 다음에도 쓰므로 복사해서 넘겨요
         if (view == frame) view = frame.copy(Bitmap.Config.ARGB_8888, false);
         List<List<NormalizedLandmark>> people =
@@ -281,32 +320,28 @@ public class GuideService extends Service implements SensorEventListener {
         return count == 0 ? 255 : (float) sum / count;
     }
 
-    private void show(String advice, int previewTop) {
+    private void show(Guide.Advice advice, int top, int bottom, int turn, boolean right) {
         if (!running) return;
-        int y = bannerTop(previewTop);
-        if (Math.abs(y - bannerAt.y) > 8) {
-            bannerAt.y = closeAt.y = y;
-            windows.updateViewLayout(banner, bannerAt);
+        guide.place(top, bottom, turn);
+        int y = Math.max(0, top - guide.bannerHeight());
+        if (Math.abs(y - closeAt.y) > 8) {
+            closeAt.y = y;
             windows.updateViewLayout(close, closeAt);
         }
-        String text = advice == null ? "좋아요. 지금 찍으세요" : advice;
+        String text = advice == null ? "좋아요. 지금 찍으세요" : advice.text;
         long now = SystemClock.uptimeMillis();
         if (now < holdUntil || text.equals(shown)) { waiting = ""; return; }
         // 문장이 깜빡이지 않게 0.5초 이어질 때만 바꿔요
         if (!text.equals(waiting)) { waiting = text; waitingSince = now; }
         if (now - waitingSince < 500) return;
-        paint(text, advice == null);
+        paint(text, advice == null ? Guide.Move.NONE : advice.move, advice == null, right);
         if (advice == null) getSystemService(Vibrator.class).vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE));
     }
 
-    private void paint(String text, boolean ready) {
+    private void paint(String text, Guide.Move move, boolean ready, boolean right) {
         shown = text;
         Log.i(TAG, text);
-        GradientDrawable back = new GradientDrawable();
-        back.setColor(ready ? YELLOW : NAVY);
-        banner.setBackground(back);
-        banner.setTextColor(ready ? NAVY : Color.WHITE);
-        banner.setText(text);
+        guide.say(text, move, ready, right);
     }
 
     @Override
@@ -315,13 +350,15 @@ public class GuideService extends Service implements SensorEventListener {
         double size = Math.sqrt(x * x + y * y + z * z);
         if (size < 1) return;
         Guide.Phone next = new Guide.Phone();
-        next.upright = Math.abs(y) > Math.abs(x);
-        if (next.upright) sign = y < 0 ? -1 : 1;
-        next.roll = (float) Math.toDegrees(Math.atan(next.upright ? x / y : -y / x));
-        next.pitch = (float) Math.toDegrees(Math.atan2(z * sign, Math.hypot(x, y)));
+        // 어중간한 각도에서 방향이 오락가락하지 않게 확실히 넘어갔을 때만 바꿔요
+        if (Math.abs(x) > 1.3 * Math.abs(y) && Math.abs(x) > 4) side = x > 0 ? 1 : -1;
+        else if (Math.abs(y) > 1.3 * Math.abs(x) && Math.abs(y) > 4) side = 0;
+        next.side = side;
+        next.roll = (float) Math.toDegrees(side == 0 ? Math.atan2(x, Math.abs(y)) : Math.atan2(-y * side, Math.abs(x)));
+        next.pitch = (float) Math.toDegrees(Math.atan2(z, Math.hypot(x, y)));
         next.shake = (float) Math.abs(size - SensorManager.GRAVITY_EARTH);
         Guide.Phone last = phone;
-        if (last != null) {
+        if (last != null && last.side == side) {
             next.roll = last.roll + (next.roll - last.roll) * 0.15f;
             next.pitch = last.pitch + (next.pitch - last.pitch) * 0.15f;
             next.shake = last.shake + (next.shake - last.shake) * 0.08f;
@@ -335,7 +372,7 @@ public class GuideService extends Service implements SensorEventListener {
         running = false;
         getSystemService(SensorManager.class).unregisterListener(this);
         main.removeCallbacksAndMessages(null);
-        if (banner != null) { windows.removeView(banner); windows.removeView(close); banner = close = null; }
+        if (guide != null) { windows.removeView(guide); windows.removeView(close); guide = null; close = null; }
         MediaProjection old = projection;
         projection = null;
         if (display != null) display.release();

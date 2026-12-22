@@ -6,6 +6,7 @@
 //   #check/fullbody  사진 점검
 //   #phone       폰 설정
 const app = document.getElementById("app");
+const native = window.JaljjikApp; // 갤럭시 앱 안에서 열렸을 때만 있어요
 
 // 저장이 막힌 브라우저에서도 앱은 계속 쓸 수 있게 해요.
 function load(key, fallback) {
@@ -24,6 +25,8 @@ const header = (title, back, extra = "") => `
   </header>`;
 
 /* 첫 화면 */
+if (native && !load("phone", "")) save("phone", "galaxy");
+
 function phoneReady() {
   const phone = PHONES[load("phone", "")];
   const done = load("done", []);
@@ -76,6 +79,15 @@ function sceneView(scene) {
     <a class="main-button" href="#live/${scene.id}">실시간 가이드 켜기</a>
     <a class="main-button is-quiet" href="#check/${scene.id}">찍은 사진 점검하기</a>
     <section class="pros"><h2>이 카드의 전문가 기준</h2><ul>${pros}</ul></section>`;
+
+  if (native) { // 갤럭시 앱에서는 기본 카메라를 열고 그 위에 안내를 띄워요
+    const start = app.querySelector('a[href^="#live/"]');
+    start.textContent = "기본 카메라로 안내받기";
+    start.addEventListener("click", (event) => {
+      event.preventDefault();
+      native.start(scene.id, JSON.stringify(scene.guides));
+    });
+  }
 
   const buttons = app.querySelectorAll("[data-shot]");
   buttons.forEach((button) => button.addEventListener("click", () => {

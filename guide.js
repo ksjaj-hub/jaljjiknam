@@ -68,9 +68,8 @@ function advise(rule, person, phone, half) {
     const size = person.foot - person.top;
     if (size < 0.3) return "사람이 작아요. 상대를 내 쪽으로 부르세요";
     if (person.top < 0.04 || size > 0.85) return "너무 가까워요. 뒤로 물러나세요";
-    if (Math.min(Math.abs(person.x - 1 / 3), Math.abs(person.x - 2 / 3)) > 0.09) {
-      return "폰을 옆으로 돌려 상대를 세로선에 맞추세요";
-    }
+    const off = person.x < 0.5 ? person.x - 1 / 3 : person.x - 2 / 3; // 가까운 세로선에서 벗어난 정도
+    if (Math.abs(off) > 0.09) return `폰을 ${off > 0 ? "오른쪽" : "왼쪽"}으로 돌려 상대를 세로선에 맞추세요`;
   }
 
   if (rule.kind === "horizon" && phone) {

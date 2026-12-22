@@ -18,8 +18,9 @@ public class GuideTest {
     private static final Guide.Person BUST = person(.5f, .17f, .32f, .52f, 1, 1.6f, 150);
 
     private static void check(String scene, Guide.Person p, Guide.Phone phone, String want) {
-        for (Guide.Rule rule : Guide.RULES) if (rule.name.equals(scene)) {
-            String got = Guide.advise(rule, p, phone, Preview.half(540, 720, rule.zoom));
+        for (Guide.Rule rule : Guide.RULES) if (rule.id.equals(scene)) {
+            Guide.Advice advice = Guide.advise(rule, p, phone, Preview.half(540, 720, rule.zoom, false));
+            String got = advice == null ? null : advice.text;
             if (want == null) assertNull(scene + ": " + got, got);
             else assertTrue(scene + ": " + got, got != null && got.contains(want));
             return;
@@ -28,26 +29,33 @@ public class GuideTest {
     }
 
     @Test public void fullBody() {
-        check("전신", FULL, phone(0, 0, 0), null);
-        check("전신", FULL, null, null);
-        check("전신", null, phone(0, 0, 0), "사람");
-        check("전신", person(.5f, .15f, .2f, .29f, .52f, 1, 150), phone(0, 0, 0), "발끝");
-        check("전신", person(.5f, .3f, .33f, .38f, .5f, .7f, 150), phone(0, 0, 0), "다가");
-        check("전신", FULL, phone(0, 14, 0), "내리");
-        check("전신", FULL, phone(0, -14, 0), "올리");
-        check("전신", FULL, phone(5, 0, 0), "수평");
+        check("fullbody", FULL, phone(0, 0, 0), null);
+        check("fullbody", FULL, null, null);
+        check("fullbody", null, phone(0, 0, 0), "사람");
+        check("fullbody", person(.5f, .15f, .2f, .29f, .52f, 1, 150), phone(0, 0, 0), "발끝");
+        check("fullbody", person(.5f, .3f, .33f, .38f, .5f, .7f, 150), phone(0, 0, 0), "다가");
+        check("fullbody", FULL, phone(0, 14, 0), "내리");
+        check("fullbody", FULL, phone(0, -14, 0), "올리");
+        check("fullbody", FULL, phone(5, 0, 0), "수평");
     }
     @Test public void bust() {
-        check("상반신", BUST, phone(0, 0, 0), null);
-        check("카페", person(.5f, .17f, .32f, .52f, 1, 1.6f, 40), phone(0, 0, 0), "창");
-        check("야경", BUST, phone(0, 0, 1), "팔꿈치");
+        check("halfbody", BUST, phone(0, 0, 0), null);
+        check("cafe", person(.5f, .17f, .32f, .52f, 1, 1.6f, 40), phone(0, 0, 0), "창");
+        check("night", BUST, phone(0, 0, 1), "팔꿈치");
     }
     @Test public void places() {
-        check("풍경과 함께", person(.66f, .4f, .45f, .5f, .65f, .9f, 150), phone(0, 0, 0), null);
-        check("산과 바다", null, phone(0, 0, 0), "수평선");
-        check("노을", null, phone(0, -12.5f, 0), null);
-        check("건물", null, phone(0, -10, 0), "위로 꺾");
-        check("골목", null, phone(0, 0, 0), null);
+        check("landscape", person(.66f, .4f, .45f, .5f, .65f, .9f, 150), phone(0, 0, 0), null);
+        check("landscape", person(.5f, .4f, .45f, .5f, .65f, .9f, 150), phone(0, 0, 0), "왼쪽");
+        check("landscape", person(.47f, .4f, .45f, .5f, .65f, .9f, 150), phone(0, 0, 0), "오른쪽");
+        check("nature", null, phone(0, 0, 0), "수평선");
+        check("sunset", null, phone(0, -12.5f, 0), null);
+        check("building", null, phone(0, -10, 0), "위로 꺾");
+        check("street", null, phone(0, 0, 0), null);
+    }
+    @Test public void sideways() { // 가로로 들면 세로 시야가 3/4로 좁아져요
+        assertEquals(Preview.WIDE * .75f, Preview.half(540, 720, 1, true), .001f);
+        assertEquals(Preview.WIDE * .5625f, Preview.half(540, 960, 1, true), .001f);
+        assertEquals(Preview.WIDE / 2, Preview.half(540, 960, 2, false), .001f);
     }
     @Test public void previewArea() {
         int[] edge = new int[1170];
@@ -55,6 +63,8 @@ public class GuideTest {
         for (int y = 400; y < 406; y++) edge[y] = 0; // 미리보기 안의 어두운 줄
         assertArrayEquals(new int[] {150, 870}, Preview.find(edge, 540));
         assertNull(Preview.find(new int[1170], 540)); // 온통 어두운 밤
+        java.util.Arrays.fill(edge, 150, 500, 0); // 밤하늘이 검어 일부만 보일 때는 믿지 않음
+        assertNull(Preview.find(edge, 540));
         java.util.Arrays.fill(edge, 90);
         assertArrayEquals(new int[] {0, 1170}, Preview.find(edge, 540));
     }
