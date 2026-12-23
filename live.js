@@ -37,7 +37,7 @@ function readPerson(points, light) {
     foot: Math.max(points[29].y, points[30].y, points[31].y, points[32].y),
     light,
     turn: Math.min(2, Math.abs(points[0].x - mid(7, 8, "x")) / ears),
-    facing: points[11].x - points[12].x,
+    facing: (points[11].x - points[12].x) * 0.75 / Math.max(mid(23, 24) - shoulder, 0.01), // 0.75: 세로 3:4 화면
   };
 }
 

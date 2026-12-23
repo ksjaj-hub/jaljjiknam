@@ -26,7 +26,7 @@ final class Guide {
         // 단체는 모두를 합쳐요. gap: 옆 사람과 가장 넓은 간격
         int count = 1;
         float gap;
-        float turn, facing; // turn: 고개를 돌린 정도(0 = 카메라를 봄), facing: 앞모습이면 +, 뒷모습이면 -
+        float turn, facing; // turn: 고개를 돌린 정도(0 = 카메라를 봄), facing: 몸통 길이에 대한 어깨 폭(앞모습 +, 뒷모습 -)
     }
 
     /** roll: 좌우 기울기(도), pitch: 아래를 볼수록 +(도), shake: 흔들림 */
@@ -135,7 +135,8 @@ final class Guide {
             if (p.eye < 0.22) return new Advice("머리 위가 좁아요. 폰을 살짝 위로 향하세요", Move.TILT_UP);
             if (p.eye > 0.44) return new Advice("머리 위가 비었어요. 폰을 살짝 아래로 향하세요", Move.TILT_DOWN);
         }
-        if (rule.back && p.facing > 0) return new Advice("뒤돌아 풍경을 보게 하세요", Move.NONE);
+        // 뒷모습을 앞모습으로 착각할 때가 있어서, 어깨가 넓게 보이는 확실한 앞모습에만 말해요
+        if (rule.back && p.facing > 0.5) return new Advice("뒤돌아 풍경을 보게 하세요", Move.NONE);
         if (rule.kind == Kind.TRAVEL || rule.kind == Kind.SPACE) {
             float size = p.foot - p.top;
             if (rule.kind == Kind.SPACE) {
@@ -167,7 +168,7 @@ final class Guide {
             return phone.pitch < 0 ? new Advice("위로 꺾였어요. 폰을 똑바로 세우세요", Move.TILT_DOWN)
                 : new Advice("아래로 숙였어요. 폰을 똑바로 세우세요", Move.TILT_UP);
         }
-        if (rule.away && p.turn < 0.35) return new Advice("카메라를 보고 있어요. 먼 곳을 보게 하세요", Move.NONE);
+        if (rule.away && p.facing > 0 && p.turn < 0.35) return new Advice("카메라를 보고 있어요. 먼 곳을 보게 하세요", Move.NONE);
         if (rule.dark != null && p.light < 70) return new Advice(rule.dark, Move.NONE);
         if (rule.steady && phone != null && phone.shake > 0.35) return new Advice("흔들려요. 팔꿈치를 몸에 붙이세요", Move.NONE);
         return null;

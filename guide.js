@@ -2,7 +2,7 @@
 //
 // person: 화면 속 위치 (0 = 맨 위, 1 = 맨 아래). 사람이 없으면 null
 //   { x, top, eye, shoulder, hip, foot, light }   light: 얼굴 밝기 0~255
-//   turn: 고개를 돌린 정도 (0 = 카메라를 봄), facing: 앞모습이면 +, 뒷모습이면 -
+//   turn: 고개를 돌린 정도 (0 = 카메라를 봄), facing: 몸통 길이에 대한 어깨 폭 (앞모습 +, 뒷모습 -)
 //   단체는 모두를 합쳐 { count, top, foot, left, right, gap }   gap: 옆 사람과 가장 넓은 간격
 // phone : 폰 센서 값. 센서를 못 쓰면 null
 //   { roll, pitch, shake }   roll: 좌우 기울기(도), pitch: 아래를 볼수록 + (도), shake: 흔들림
@@ -88,7 +88,8 @@ function advise(rule, person, phone, half) {
     if (person.eye > 0.44) return "머리 위가 비었어요. 폰을 살짝 아래로 향하세요";
   }
 
-  if (rule.back && person.facing > 0) return "뒤돌아 풍경을 보게 하세요";
+  // 뒷모습을 앞모습으로 착각할 때가 있어서, 어깨가 넓게 보이는 확실한 앞모습에만 말해요
+  if (rule.back && person.facing > 0.5) return "뒤돌아 풍경을 보게 하세요";
 
   if (rule.kind === "travel" || rule.kind === "space") {
     const size = person.foot - person.top;
@@ -121,7 +122,7 @@ function advise(rule, person, phone, half) {
   if (rule.upright && phone && Math.abs(phone.pitch) > 3) {
     return phone.pitch < 0 ? "위로 꺾였어요. 폰을 똑바로 세우세요" : "아래로 숙였어요. 폰을 똑바로 세우세요";
   }
-  if (rule.away && person.turn < 0.35) return "카메라를 보고 있어요. 먼 곳을 보게 하세요";
+  if (rule.away && person.facing > 0 && person.turn < 0.35) return "카메라를 보고 있어요. 먼 곳을 보게 하세요";
   if (rule.dark && person.light < 70) return rule.dark;
   if (rule.steady && phone && phone.shake > 0.35) return "흔들려요. 팔꿈치를 몸에 붙이세요";
   return null;

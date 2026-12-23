@@ -423,7 +423,7 @@ public class GuideService extends Service implements SensorEventListener {
         // 고개를 돌리면 코가 두 귀의 가운데에서 벗어나요
         float ears = Math.max(Math.abs(at.get(7).x() - at.get(8).x()), 0.001f);
         next.turn = Math.min(2, Math.abs(at.get(0).x() - (at.get(7).x() + at.get(8).x()) / 2) / ears);
-        next.facing = at.get(11).x() - at.get(12).x();
+        next.facing = (at.get(11).x() - at.get(12).x()) * view.getWidth() / (Math.max(next.hip - next.shoulder, 0.01f) * view.getHeight());
         return next;
     }
 
