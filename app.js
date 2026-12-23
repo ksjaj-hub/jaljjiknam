@@ -1,11 +1,12 @@
 // 주소 끝의 #이름으로 화면을 바꿔요. 그래서 폰의 뒤로 가기 버튼이 그대로 작동합니다.
 //   #            첫 화면 (사람)
-//   #background  첫 화면 (배경)
+//   #background  첫 화면 (배경), #insta 첫 화면 (인스타)
 //   #fullbody    촬영 카드
 //   #live/fullbody   실시간 가이드
 //   #check/fullbody  사진 점검
 //   #phone       폰 설정
 const app = document.getElementById("app");
+const native = window.JaljjikApp; // 갤럭시 앱 안에서 열렸을 때만 있어요
 
 // 저장이 막힌 브라우저에서도 앱은 계속 쓸 수 있게 해요.
 function load(key, fallback) {
@@ -24,13 +25,15 @@ const header = (title, back, extra = "") => `
   </header>`;
 
 /* 첫 화면 */
+if (native && !load("phone", "")) save("phone", "galaxy");
+
 function phoneReady() {
   const phone = PHONES[load("phone", "")];
   const done = load("done", []);
   return Boolean(phone) && phone.items.every((item) => done.includes(item.id));
 }
 
-const homeOf = (group) => (group === "background" ? "background" : "");
+const homeOf = (group) => (group === "people" ? "" : group);
 
 function homeView(group) {
   const items = SCENES.filter((s) => s.group === group).map((s) => `
@@ -42,7 +45,7 @@ function homeView(group) {
       <p class="brand">잘찍남</p>
       <h1>지금 뭐 찍어요?</h1>
       <p>전문가 기준을 보고 기본 카메라로 찍으세요.</p>
-      <nav class="tabs" aria-label="찍을 대상">${tab("people", "사람")}${tab("background", "배경")}</nav>
+      <nav class="tabs" aria-label="찍을 대상">${tab("people", "사람")}${tab("background", "배경")}${tab("insta", "인스타")}</nav>
     </header>
     <a class="setup" href="#phone">${phoneReady() ? "폰 설정 다시 보기" : "처음이면 폰 설정부터 하세요"}</a>
     <ul class="scenes">${items}</ul>`;
@@ -73,9 +76,20 @@ function sceneView(scene) {
       ? `<h2>이렇게 말해 보세요</h2><p>“${scene.say}”</p>`
       : `<h2>이 순간에 찍으세요</h2><p>${scene.moment}</p>`}</section>
     <section class="mistake"><h2>흔한 실수</h2><p>${scene.mistake}</p></section>
+    ${scene.group === "insta" ? `<section class="upload"><h2>인스타에 올릴 때</h2><ul>${UPLOAD.tips.map((tip) => `<li>${tip}</li>`).join("")}</ul>
+      <a href="${UPLOAD.link}" target="_blank" rel="noopener">${UPLOAD.who}</a></section>` : ""}
     <a class="main-button" href="#live/${scene.id}">실시간 가이드 켜기</a>
     <a class="main-button is-quiet" href="#check/${scene.id}">찍은 사진 점검하기</a>
     <section class="pros"><h2>이 카드의 전문가 기준</h2><ul>${pros}</ul></section>`;
+
+  if (native) { // 갤럭시 앱에서는 기본 카메라를 열고 그 위에 안내를 띄워요
+    const start = app.querySelector('a[href^="#live/"]');
+    start.textContent = "기본 카메라로 안내받기";
+    start.addEventListener("click", (event) => {
+      event.preventDefault();
+      native.start(scene.id, JSON.stringify(SCENES.map(({ id, name, guides, say }) => ({ id, name, guides, say }))));
+    });
+  }
 
   const buttons = app.querySelectorAll("[data-shot]");
   buttons.forEach((button) => button.addEventListener("click", () => {
@@ -215,7 +229,7 @@ function render() {
   else if (scene && isCheck) { checkView(scene); title = `${scene.name} 사진 점검 | 잘찍남`; }
   else if (scene && isLive) { liveView(scene); title = `${scene.name} 실시간 가이드 | 잘찍남`; }
   else if (scene) { sceneView(scene); title = `${scene.name} | 잘찍남`; }
-  else homeView(first === "background" ? "background" : "people");
+  else homeView(["background", "insta"].includes(first) ? first : "people");
 
   document.title = title;
   window.scrollTo(0, 0);

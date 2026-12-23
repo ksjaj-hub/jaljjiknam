@@ -5,7 +5,7 @@
 // mistake: 가장 흔한 실수
 // pros   : 이 카드의 기준이 된 전문가 조언. 원문을 우리말로 줄여 쓴 것이고 link에 원문이 있어요.
 //          새로 넣을 때는 원문에서 직접 확인한 내용만 쓰세요.
-// group  : people(사람) 또는 background(배경)
+// group  : people(사람), background(배경), insta(인스타)
 // good / bad: 구도 그림. notes의 y는 그림 위에서부터의 위치(%)예요.
 // crop   : 첫 화면의 작은 그림에서 보여줄 위치 (안 쓰면 위쪽)
 // guides : 사진 점검 화면에 겹치는 선. y는 사진 위에서부터의 위치(%)예요.
@@ -257,6 +257,45 @@ const SCENES = [
     ],
   },
   {
+    id: "group",
+    group: "people",
+    name: "단체",
+    steps: [
+      { do: "가운데 한두 명을 먼저 세우고 양옆에 붙이세요", why: "가운데를 정해 두면 줄이 넓게 퍼지지 않아요." },
+      { do: "폰을 눈높이보다 조금 높이 드세요", why: "뒤에 선 사람 얼굴까지 다 보여요." },
+      { do: "한 번에 다섯 장 넘게 찍으세요", why: "그래야 모두 눈 뜬 사진이 남아요." },
+    ],
+    say: "다 같이 손 흔들어 볼까? 여러 장 찍을게.",
+    mistake: "한 장만 찍은 사진. 꼭 한 명은 눈을 감아요.",
+    pros: [
+      { who: "짐 리처드슨, 내셔널지오그래픽 사진가", tip: "가운데 한두 명을 중심으로 사람을 더하고, 양 끝에 설 사람을 정해 넓게 퍼지지 않게 한다. 모두 눈을 뜨게 하려면 여러 장 찍는다.", link: "https://www.nationalgeographic.com/photography/article/group-photos-richardson" },
+    ],
+    good: {
+      image: "images/group-good.svg",
+      alt: "다섯 명이 가운데로 모여 서고 모두의 얼굴이 보이는 단체 사진",
+      notes: [
+        { y: 14, text: "머리 위는 조금만" },
+        { y: 47, text: "얼굴이 모두 보이게" },
+        { y: 80, text: "어깨가 닿게 붙기" },
+      ],
+    },
+    bad: {
+      image: "images/group-bad.svg",
+      alt: "네 명이 멀찍이 떨어져 서서 양 끝 사람이 잘리고 한 명은 눈을 감은 사진",
+      notes: [
+        { y: 20, text: "하늘만 넓어요" },
+        { y: 58, text: "눈을 감았어요" },
+        { y: 78, text: "양 끝이 잘렸어요" },
+      ],
+    },
+    guides: [],
+    checks: [
+      { q: "모두의 얼굴이 보이나요?", fix: "폰을 조금 높이 들고, 가려진 사람을 옆으로 옮기세요." },
+      { q: "모두 눈을 떴나요?", fix: "그 자리에서 다섯 장 넘게 이어서 찍으세요." },
+      { q: "양 끝 사람이 잘리지 않았나요?", fix: "한 걸음 물러나거나 서로 더 붙으라고 하세요." },
+    ],
+  },
+  {
     id: "nature",
     group: "background",
     name: "산과 바다",
@@ -496,9 +535,179 @@ const SCENES = [
       { q: "방의 구조가 보이나요?", fix: "벽 앞 말고 방 모서리로 옮겨 서세요." },
     ],
   },
+  {
+    id: "food",
+    group: "background",
+    name: "음식",
+    steps: [
+      { do: "창가에 앉고 플래시는 끄세요", why: "플래시를 켜면 음식이 딱딱하고 번들거려 보여요." },
+      { do: "음식 바로 위에서 폰을 눕히세요", why: "폰으로 비스듬히 찍으면 그릇이 찌그러져 보여요." },
+      { do: "60cm쯤 떨어지고 주변을 치우세요", why: "너무 가까우면 폰이 초점을 못 맞춰요." },
+    ],
+    moment: "음식이 나온 직후, 한 입 먹기 전에 찍으세요.",
+    mistake: "내 그림자가 드리운 사진. 창을 등지지 말고 옆에 두세요.",
+    pros: [
+      { who: "레베카 헤일, 내셔널지오그래픽 스튜디오 사진가", tip: "폰은 45도로 찍으면 모양이 틀어지니 바로 위에서 찍는다. 창문처럼 크고 부드러운 빛을 쓰고 플래시와 조명은 끈다.", link: "https://www.nationalgeographic.com/culture/article/5-tips-for-photographing-food-on-your-phone" },
+      { who: "대니얼 크리거, 음식 사진가", tip: "폰은 너무 가까우면 잘 못 찍으니 60~120cm 떨어진다. 접시와 냅킨, 수저 정도만 남기고 식탁을 치운다.", link: "https://www.timeout.com/newyork/restaurants/make-your-instagram-shots-better-with-five-tips-from-daniel-krieger" },
+    ],
+    good: {
+      image: "images/food-good.svg",
+      alt: "바로 위에서 찍어 그릇이 동그랗고 주변이 깔끔한 음식 사진",
+      notes: [
+        { y: 20, text: "빛은 창문에서" },
+        { y: 51, text: "그릇은 동그랗게" },
+        { y: 84, text: "수저만 살짝" },
+      ],
+    },
+    bad: {
+      image: "images/food-bad.svg",
+      alt: "비스듬히 찍어 그릇이 찌그러지고 그림자와 휴지, 영수증이 보이는 음식 사진",
+      notes: [
+        { y: 10, text: "조명이 번졌어요" },
+        { y: 45, text: "주변이 어수선해요" },
+        { y: 84, text: "그림자가 졌어요" },
+      ],
+    },
+    guides: [],
+    checks: [
+      { q: "그릇이 찌그러지지 않았나요?", fix: "음식 바로 위에서 폰을 식탁과 나란히 눕히세요." },
+      { q: "내 그림자가 없나요?", fix: "창이 옆에 오도록 자리를 옮기세요." },
+      { q: "그릇 주변이 깔끔한가요?", fix: "휴지, 영수증, 폰을 치우고 다시 찍으세요." },
+    ],
+  },
+  {
+    id: "space",
+    group: "insta",
+    name: "여백 샷",
+    crop: "50% 88%",
+    steps: [
+      { do: "하늘이나 빈 벽을 배경으로 고르세요", why: "배경이 단순할수록 사람이 눈에 들어와요." },
+      { do: "멀찍이 물러나 사람을 작게 담으세요", why: "사진의 절반 넘게 비워야 여백이 살아요." },
+      { do: "1배로 두고 상대를 왼쪽이나 오른쪽 세로선에 두세요", why: "한가운데 두면 증명사진 같아 보여요." },
+    ],
+    say: "카메라 보지 말고 천천히 걸어 봐.",
+    mistake: "간판이나 다른 사람이 걸린 사진. 옆으로 옮겨 빼고 찍으세요.",
+    pros: [
+      { who: "어도비 사진 강좌 (사진가 윌 밀른 등 참여)", tip: "빈 공간을 사진의 절반 이상으로 두고, 사람은 3분할 선에 맞춘다. 시선을 빼앗는 것은 화면에서 뺀다.", link: "https://www.adobe.com/creativecloud/photography/discover/negative-space-photography.html" },
+    ],
+    good: {
+      image: "images/space-good.svg",
+      alt: "넓은 빈 벽 앞에 사람이 오른쪽 아래에 작게 서 있는 사진",
+      notes: [
+        { y: 25, text: "절반 넘게 비우기" },
+        { y: 62, text: "사람은 작게" },
+        { y: 88, text: "세로선에 맞추기" },
+      ],
+    },
+    bad: {
+      image: "images/space-bad.svg",
+      alt: "간판이 많은 거리에서 사람이 한가운데 크게 찍히고 발이 잘린 사진",
+      notes: [
+        { y: 16, text: "배경이 어수선해요" },
+        { y: 45, text: "사람이 너무 커요" },
+        { y: 92, text: "발이 잘렸어요" },
+      ],
+    },
+    guides: [],
+    checks: [
+      { q: "사진의 절반 넘게 비어 있나요?", fix: "세 걸음 더 물러나서 사람을 작게 담으세요." },
+      { q: "배경이 단순한가요?", fix: "하늘이나 빈 벽만 보이는 쪽으로 옮기세요." },
+      { q: "사람이 한가운데에서 벗어났나요?", fix: "폰을 옆으로 돌려 사람을 세로선에 맞추세요." },
+    ],
+  },
+  {
+    id: "candid",
+    group: "insta",
+    name: "안 보는 척",
+    steps: [
+      { do: "두세 걸음 떨어져 2배로 당기세요", why: "바로 앞에 폰이 있으면 표정이 굳어요." },
+      { do: "창밖이나 먼 곳을 보게 하세요", why: "시선만 돌려도 우연히 찍힌 것처럼 보여요." },
+      { do: "말을 걸면서 여러 장 찍으세요", why: "웃다가 멈추는 순간이 가장 자연스러워요." },
+    ],
+    say: "저기 봐 봐. 요즘 제일 재밌었던 일이 뭐야?",
+    mistake: "“하나, 둘, 셋” 하고 찍은 사진. 세지 말고 계속 찍으세요.",
+    pros: [
+      { who: "제임스 마허, ExpertPhotography", tip: "취미나 여행을 물어보며 이야기를 듣다가, 자연스러운 표정이 나오면 카메라를 들어 짧게 이어 찍는다.", link: "https://expertphotography.com/candid-photography-tips" },
+      { who: "어도비 사진 강좌 (사진기자 베스 나카무라 등 참여)", tip: "찍히는 사람이 카메라를 잊게 만드는 것이 핵심이다.", link: "https://www.adobe.com/creativecloud/photography/type/candid-photography.html" },
+    ],
+    good: {
+      image: "images/candid-good.svg",
+      alt: "창가에서 창밖을 보며 웃는 사람의 상반신 사진",
+      notes: [
+        { y: 14, text: "빛은 창문에서" },
+        { y: 36, text: "시선은 창밖으로" },
+        { y: 80, text: "편하게 웃는 순간" },
+      ],
+    },
+    bad: {
+      image: "images/candid-bad.svg",
+      alt: "정면을 보고 굳은 표정으로 브이를 한 사진",
+      notes: [
+        { y: 20, text: "배경이 칙칙해요" },
+        { y: 43, text: "카메라만 봐요" },
+        { y: 62, text: "늘 하는 브이예요" },
+      ],
+    },
+    guides: [{ y: 33.33, text: "눈은 이 선에" }],
+    checks: [
+      { q: "시선이 카메라 밖을 향하나요?", fix: "창밖이나 먼 곳을 보라고 하세요." },
+      { q: "표정이 자연스러운가요?", fix: "질문을 하나 던지고, 대답하는 동안 찍으세요." },
+      { q: "눈이 위쪽 가로선 근처인가요?", fix: "폰을 살짝 내려 머리 위 빈 곳을 줄이세요." },
+    ],
+  },
+  {
+    id: "back",
+    group: "insta",
+    name: "뒷모습",
+    crop: "50% 78%",
+    steps: [
+      { do: "상대를 풍경 쪽으로 돌려세우세요", why: "무엇을 보고 있는지 보여야 이야기가 생겨요." },
+      { do: "뒤로 물러나 발끝까지 담으세요", why: "풍경과 사람이 함께 보여야 해요." },
+      { do: "1배로 두고 상대를 세로선에 맞추세요", why: "사람이 보는 풍경이 가려지지 않아요." },
+    ],
+    say: "저 앞으로 천천히 걸어가 봐.",
+    mistake: "아무것도 없는 곳에서 찍은 뒷모습. 바라볼 풍경이 있어야 해요.",
+    pros: [
+      { who: "톰 호건, 카메라·사진 저술가", tip: "뒷모습은 이유가 있을 때 좋다. 무언가를 보고 있거나 어디로 가는 중일 때 찍으면 앞에 있는 풍경까지 이어진다.", link: "https://bythom.com/technique/teaching-points/28--things-you-cant-shoot.html" },
+    ],
+    good: {
+      image: "images/back-good.svg",
+      alt: "바다를 바라보는 사람의 뒷모습이 오른쪽 세로선에 있는 사진",
+      notes: [
+        { y: 20, text: "보는 풍경을 넓게" },
+        { y: 52, text: "뒤돌아 바다 보기" },
+        { y: 92, text: "발끝까지 담기" },
+      ],
+    },
+    bad: {
+      image: "images/back-bad.svg",
+      alt: "기울어진 바다 앞에서 정면을 보고 한가운데 크게 선 사진",
+      notes: [
+        { y: 22, text: "풍경을 가렸어요" },
+        { y: 46, text: "수평선이 기울었어요" },
+        { y: 70, text: "한가운데 서 있어요" },
+      ],
+    },
+    guides: [],
+    checks: [
+      { q: "무엇을 보고 있는지 보이나요?", fix: "한 걸음 옆으로 옮겨 상대 앞의 풍경을 담으세요." },
+      { q: "발끝까지 나왔나요?", fix: "두 걸음 더 물러나세요." },
+      { q: "수평선이 반듯한가요?", fix: "격자의 가로선을 수평선에 맞추세요." },
+    ],
+  },
 ];
 
 // 폰 설정 화면. 메뉴 이름은 폰 업데이트로 바뀔 수 있어요.
+// 인스타 카드 아래에 함께 보여 주는 안내
+const UPLOAD = {
+  tips: [
+    "3:4 비율 그대로 올리세요. 프로필 목록도 3:4라서 잘리지 않아요.",
+    "카메라의 필터 아이콘에서 하나를 골라 계속 쓰세요. 색이 비슷해야 피드가 정돈돼 보여요.",
+  ],
+  who: "비율은 버퍼의 2026년 인스타 크기 안내에서 확인했어요",
+  link: "https://buffer.com/resources/instagram-image-size/",
+};
+
 const PHONES = {
   iphone: {
     name: "아이폰",
