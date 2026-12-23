@@ -1,0 +1,52 @@
+plugins { id "com.android.application" version "9.5.3" }
+
+android {
+    namespace "io.github.ksjajhub.jaljjiknam"
+    compileSdk 36
+    defaultConfig {
+        applicationId "io.github.ksjajhub.jaljjiknam"
+        minSdk 29
+        targetSdk 36
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()) // 빌드할 때마다 올라가요
+        versionName "0.4"
+        ndk { abiFilters "arm64-v8a" }
+    }
+    // 시험판을 덮어쓰기로 업데이트하려고 늘 같은 열쇠로 서명해요.
+    // 저장소에 공개된 열쇠라 정식 배포 때는 비공개 열쇠로 바꿔야 해요.
+    signingConfigs {
+        testKey {
+            storeFile file("../test-key.p12")
+            storeType "pkcs12"
+            storePassword "android"
+            keyAlias "test"
+            keyPassword "android"
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.testKey
+            ndk { abiFilters "x86_64" } // 가상 기기 시험용
+        }
+        release { signingConfig signingConfigs.testKey }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    androidResources { noCompress "task" }
+    packaging { jniLibs { excludes += "**/liblitertlm_jni.so" } } // 대화형 AI용이라 필요 없음
+    lint { checkReleaseBuilds false }
+}
+
+// 화면과 자세 인식 모델은 웹앱과 같은 파일을 써요
+def copyWeb = tasks.register("copyWeb", Sync) {
+    from("../..") { include "index.html", "*.js", "styles.css", "images/**"; exclude "sw.js" }
+    from "../../vendor/mediapipe-1.5.0/pose_landmarker_lite.task"
+    into "src/main/assets"
+}
+tasks.named("preBuild") { dependsOn copyWeb }
+
+dependencies {
+    implementation "com.google.mediapipe:tasks-vision:1.5.0"
+    testImplementation "junit:junit:4.13.2"
+}
