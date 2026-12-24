@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.media.projection.MediaProjectionConfig;
 import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
@@ -24,11 +25,12 @@ import android.window.OnBackInvokedDispatcher;
 
 /** 웹앱과 같은 카드 화면을 보여 주고, 장면을 고르면 권한을 확인한 뒤 기본 카메라를 열어요. */
 public class MainActivity extends Activity {
-    private static final int CAPTURE = 1, PICK = 2;
+    private static final int CAPTURE = 1, PICK = 2, NOTICE = 3;
     private static final String HOME = "file:///android_asset/";
     private WebView web;
     private ValueCallback<Uri[]> picked;
     private String scene = "fullbody", scenes = "[]";
+    private boolean askedOverlay, askedNotice; // 설정에서 돌아오면 이어서 켜요
 
     @Override
     protected void onCreate(Bundle state) {
@@ -75,7 +77,6 @@ public class MainActivity extends Activity {
         setContentView(frame);
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
-            requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 0);
         }
     }
 
@@ -107,14 +108,36 @@ public class MainActivity extends Activity {
 
     private void begin() {
         if (!Settings.canDrawOverlays(this)) {
-            Toast.makeText(this, "잘찍남을 켜고 돌아와 버튼을 다시 눌러 주세요", Toast.LENGTH_LONG).show();
+            askedOverlay = true;
+            Toast.makeText(this, "잘찍남을 켠 뒤 뒤로 가기로 돌아오세요", Toast.LENGTH_LONG).show();
             open(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())), "설정을 열지 못했어요");
+            return;
+        }
+        // 끄는 버튼이 든 알림이에요. 거절해도 안내는 쓸 수 있어요
+        if (Build.VERSION.SDK_INT >= 33 && !askedNotice
+            && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            askedNotice = true;
+            requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, NOTICE);
             return;
         }
         MediaProjectionManager manager = getSystemService(MediaProjectionManager.class);
         startActivityForResult(Build.VERSION.SDK_INT >= 34
             ? manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
             : manager.createScreenCaptureIntent(), CAPTURE);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!askedOverlay) return;
+        askedOverlay = false;
+        if (Settings.canDrawOverlays(this)) begin();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        if (request == NOTICE) begin();
     }
 
     @Override

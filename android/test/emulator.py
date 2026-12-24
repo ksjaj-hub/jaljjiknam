@@ -45,6 +45,13 @@ def expect(name, want, seconds=12):
     if not ok: failed.append(name)
     shot(name)
 
+def serving():
+    return PKG + "/.GuideService" in adb("shell", "dumpsys", "activity", "services", PKG)
+
+def check(name, ok):
+    print("OK  " if ok else "FAIL", name)
+    if not ok: failed.append(name)
+
 w, h = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
 print("screen", w, h, "sdk", adb("shell", "getprop", "ro.build.version.sdk").strip())
 urllib.request.urlretrieve("https://storage.googleapis.com/mediapipe-assets/pose.jpg", "pose.jpg")
@@ -89,6 +96,12 @@ tap("전신")
 time.sleep(2)
 shot("01b-card")
 tap("기본 카메라로 안내받기", scroll=True)
+time.sleep(2)
+shot("01c-allow")
+check("동의 전에는 안 켜짐", not serving())
+tap("동의하고 켜기", scroll=True)
+time.sleep(3)
+shot("01d-share")
 tap("Start")
 time.sleep(6)
 shot("02-camera-app")
@@ -130,13 +143,24 @@ for y in (top - 60, h // 2):
 touches = adb("logcat", "-d", "-v", "raw", "-s", "jaljjiknam-touch").count("touch ")
 print("OK   터치 통과" if touches == 2 else f"FAIL 터치 통과 {touches}/2")
 if touches != 2: failed.append("touch")
+
+# 카메라를 벗어나면 화면 읽기를 멈추고, 돌아오면 이어요
+adb("shell", "input", "keyevent", "KEYCODE_HOME"); expect("10-left", "화면 읽기 멈춤")
+time.sleep(3)
+check("멈춘 동안 안내 없음", "화면 읽기 멈춤" in last())
+open_image("good.png"); expect("10b-back", "말을 걸면서"); check("돌아와도 켜져 있음", serving())
 dp = int(re.findall(r"\d+", adb("shell", "wm", "density"))[-1]) / 160
 adb("shell", "input", "tap", str(int(w - 40 * dp)), str(int((h - w * 4 // 3) * .35 - 30 * dp)))  # 안내 옆의 ✕
 time.sleep(3)
 shot("07-closed")
-alive = PKG + "/.GuideService" in adb("shell", "dumpsys", "activity", "services", PKG)
-print("OK   닫기" if not alive else "FAIL 닫기")
-if alive: failed.append("close")
+check("닫기", not serving())
+# 다시 켤 때는 동의를 또 묻지 않고, 카메라를 2분 동안 안 쓰면 저절로 꺼져요
+adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity"); time.sleep(2)
+tap("기본 카메라로 안내받기", scroll=True); time.sleep(3); tap("Start"); time.sleep(5)
+adb("shell", "input", "keyevent", "KEYCODE_HOME"); time.sleep(5)
+check("다시 켜기", serving())
+time.sleep(125)
+check("2분 뒤 저절로 꺼짐", not serving())
 updated = adb("install", "-r", sys.argv[2], check=False)  # 같은 열쇠라 덮어쓰기가 돼야 해요
 print("OK   덮어쓰기 설치" if "Success" in updated else "FAIL 덮어쓰기 설치")
 if "Success" not in updated: failed.append("update")

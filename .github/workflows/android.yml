@@ -2,7 +2,9 @@ name: android
 on:
   push:
     branches: [android-overlay]
-    paths: ["android/**", ".github/workflows/android.yml", "*.js", "index.html", "styles.css", "images/**"]
+    paths: ["android/**", ".github/workflows/android.yml", "*.js", "index.html", "privacy.html", "styles.css", "images/**"]
+  pull_request: # 검토 중에는 시험만 하고, 설치 파일은 합친 뒤에만 배포해요
+    branches: [android-overlay]
 permissions:
   contents: write
 jobs:
@@ -52,8 +54,17 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs update.apk | grep SHA-256 | diff - release-key.txt
           python3 -u android/test/emulator.py android/app/build/outputs/apk/debug/app-debug.apk update.apk 2>&1 | tee result.txt
           exit ${PIPESTATUS[0]}
+      - name: Upload test screens
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: |
+            shots/
+            result.txt
+            android/build.txt
       - name: Keep test screens
-        if: always()
+        if: always() && github.event_name == 'push'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           mkdir -p shots; cp result.txt emu.log android/build.txt shots/ || true
@@ -61,6 +72,7 @@ jobs:
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "test screens ${GITHUB_SHA::7}" --allow-empty
           git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" android-test-shots
       - name: Publish test build
+        if: github.event_name == 'push'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk jaljjiknam-test.apk
