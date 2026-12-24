@@ -71,8 +71,16 @@ def screen(name, scale, center, sideways=False, at=.5):
     full.save(name)
     adb("push", name, f"/sdcard/Android/data/{PKG}/files/{name}")
 
+def camera_starts():
+    return adb("logcat", "-d", "-v", "raw", "-s", "jaljjiknam").count("카메라 켜짐")
+
 def open_image(name):
+    """화면을 바꾸면 시험용 카메라가 껐다 켜져요. 그동안 열린 창은 닫히니, 다시 켜질 때까지 기다려요"""
+    before = camera_starts()
     adb("shell", "am", "start", "-f", "0x14008000", "-n", f"{PKG}/.TestScreen", "--es", "image", name)
+    end = time.time() + 8
+    while time.time() < end and camera_starts() == before: time.sleep(.3)
+    time.sleep(1)
 
 adb("install", "-r", "-g", sys.argv[1])
 adb("shell", "appops", "set", PKG, "SYSTEM_ALERT_WINDOW", "allow")
