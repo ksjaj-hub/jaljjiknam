@@ -1,0 +1,28 @@
+screen 1080 2400 sdk 35
+OK   동의 전에는 안 켜짐
+front: ['topResumedActivity=ActivityRecord{1de2e83 u0 com.android.camera2/com.android.camera.CameraActivity t9}']
+OK   03-good | 좋아요. 지금 찍으세요
+OK   03b-say | “한쪽 발만 살짝 앞으로 내밀어 봐.”
+OK   04-roll | 기울었어요. 수평을 맞추세요
+OK   05-level-again | 좋아요. 지금 찍으세요
+OK   06-far | 두 걸음 다가가세요
+OK   06b-low | 폰을 배꼽 높이까지 올리세요
+OK   06c-side | 좋아요. 지금 찍으세요
+OK   06d-side-roll | 기울었어요. 수평을 맞추세요
+OK   08b-group | 사이가 멀어요. 서로 붙으라고 하세요
+OK   08c-food | 음식 바로 위에서 폰을 눕히세요
+OK   08d-food-flat | 좋아요. 지금 찍으세요
+OK   09-space-big | 사람이 커요. 세 걸음 물러나세요
+OK   09b-space | 좋아요. 지금 찍으세요
+OK   09c-back-front | 뒤돌아 풍경을 보게 하세요
+OK   09d-candid | 좋아요. 말을 걸면서 여러 장 찍으세요
+OK   터치 통과
+OK   10-left | 카메라 꺼짐: 화면 읽기 멈춤
+OK   멈춘 동안 안내 없음
+OK   10b-back | 좋아요. 말을 걸면서 여러 장 찍으세요
+OK   돌아와도 켜져 있음
+OK   닫기
+OK   다시 켜기
+OK   2분 뒤 저절로 꺼짐
+OK   덮어쓰기 설치
+
