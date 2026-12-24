@@ -148,14 +148,15 @@ if touches != 2: failed.append("touch")
 adb("shell", "input", "keyevent", "KEYCODE_HOME"); expect("10-left", "화면 읽기 멈춤")
 time.sleep(3)
 check("멈춘 동안 안내 없음", "화면 읽기 멈춤" in last())
-open_image("good.png"); expect("10b-back", "말을 걸면서"); check("돌아와도 켜져 있음", serving())
+open_image("bust.png"); expect("10b-back", "말을 걸면서"); check("돌아와도 켜져 있음", serving())
 dp = int(re.findall(r"\d+", adb("shell", "wm", "density"))[-1]) / 160
 adb("shell", "input", "tap", str(int(w - 40 * dp)), str(int((h - w * 4 // 3) * .35 - 30 * dp)))  # 안내 옆의 ✕
 time.sleep(3)
 shot("07-closed")
 check("닫기", not serving())
 # 다시 켤 때는 동의를 또 묻지 않고, 카메라를 2분 동안 안 쓰면 저절로 꺼져요
-adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity"); time.sleep(2)
+adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity"); time.sleep(4)
+tap("전신"); time.sleep(2)  # 시험용 화면을 띄울 때 앱이 닫혀서 첫 화면부터예요
 tap("기본 카메라로 안내받기", scroll=True); time.sleep(3); tap("Start"); time.sleep(5)
 adb("shell", "input", "keyevent", "KEYCODE_HOME"); time.sleep(5)
 check("다시 켜기", serving())
