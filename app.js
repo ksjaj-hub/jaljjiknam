@@ -5,6 +5,7 @@
 //   #live/fullbody   실시간 가이드
 //   #check/fullbody  사진 점검
 //   #phone       폰 설정
+//   #allow/fullbody  화면을 읽기 전 설명과 동의 (갤럭시 앱에서만)
 const app = document.getElementById("app");
 const native = window.JaljjikApp; // 갤럭시 앱 안에서 열렸을 때만 있어요
 
@@ -48,7 +49,8 @@ function homeView(group) {
       <nav class="tabs" aria-label="찍을 대상">${tab("people", "사람")}${tab("background", "배경")}${tab("insta", "인스타")}</nav>
     </header>
     <a class="setup" href="#phone">${phoneReady() ? "폰 설정 다시 보기" : "처음이면 폰 설정부터 하세요"}</a>
-    <ul class="scenes">${items}</ul>`;
+    <ul class="scenes">${items}</ul>
+    <a class="policy" href="privacy.html">개인정보처리방침</a>`;
 }
 
 /* 촬영 카드 */
@@ -87,7 +89,8 @@ function sceneView(scene) {
     start.textContent = "기본 카메라로 안내받기";
     start.addEventListener("click", (event) => {
       event.preventDefault();
-      native.start(scene.id, JSON.stringify(SCENES.map(({ id, name, guides, say }) => ({ id, name, guides, say }))));
+      if (load("consent", 0) === CONSENT) startNative(scene);
+      else location.hash = `allow/${scene.id}`;
     });
   }
 
@@ -98,6 +101,40 @@ function sceneView(scene) {
     shot.classList.toggle("is-bad", button.dataset.shot === "bad");
     buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
   }));
+}
+
+/* 화면을 읽기 전 설명과 동의. 내용을 바꾸면 CONSENT를 올려 다시 물어봐요. */
+const CONSENT = 1;
+
+function startNative(scene) {
+  native.start(scene.id, JSON.stringify(SCENES.map(({ id, name, guides, say }) => ({ id, name, guides, say }))));
+}
+
+function allowView(scene) {
+  app.innerHTML = `
+    ${header("안내를 켜기 전에", scene.id)}
+    <section class="allow">
+      <h2>잘찍남이 폰 화면을 읽어요</h2>
+      <p>카메라에 보이는 사람의 위치와 밝기, 폰의 기울기를 보고 촬영을 안내하려고요. 카메라를 쓰는 동안에는 화면 전체를 읽으니 그때 뜬 알림도 포함돼요.</p>
+      <ul>
+        <li><strong>카메라가 켜져 있을 때만 읽어요</strong>카메라를 닫으면 멈추고, 2분 동안 안 쓰면 안내가 꺼져요. 영상통화처럼 다른 앱이 카메라를 켜도 읽으니, 다 찍으면 ✕로 꺼 주세요.</li>
+        <li><strong>저장하거나 보내지 않아요</strong>폰 안에서 바로 분석하고 버려요. 이 앱에는 인터넷 권한이 없어요.</li>
+      </ul>
+      <h2>이어서 허용할 것</h2>
+      <ol>
+        <li><strong>다른 앱 위에 표시</strong>카메라 위에 안내를 띄워요. 처음 한 번만 켜요.</li>
+        <li><strong>알림</strong>알림에서 안내를 끌 수 있어요. 거절해도 돼요.</li>
+        <li><strong>화면 공유</strong>안내를 켤 때마다 물어봐요.</li>
+      </ol>
+      <a class="policy" href="privacy.html">개인정보처리방침 보기</a>
+    </section>
+    <button type="button" class="main-button">동의하고 켜기</button>
+    <a class="main-button is-quiet" href="#${scene.id}">동의하지 않기</a>`;
+  app.querySelector("button.main-button").addEventListener("click", () => {
+    save("consent", CONSENT);
+    startNative(scene);
+    history.back(); // 돌아왔을 때는 촬영 카드가 보이게
+  });
 }
 
 /* 사진 점검: 사진은 이 화면에만 띄우고 어디에도 보내거나 저장하지 않아요. */
@@ -222,11 +259,13 @@ function render() {
   const [first, second] = location.hash.slice(1).split("/");
   const isCheck = first === "check";
   const isLive = first === "live";
-  const scene = SCENES.find((s) => s.id === (isCheck || isLive ? second : first));
+  const isAllow = first === "allow" && Boolean(native);
+  const scene = SCENES.find((s) => s.id === (isCheck || isLive || isAllow ? second : first));
 
   let title = "잘찍남";
   if (first === "phone") { phoneView(); title = "폰 설정 | 잘찍남"; }
   else if (scene && isCheck) { checkView(scene); title = `${scene.name} 사진 점검 | 잘찍남`; }
+  else if (scene && isAllow) { allowView(scene); title = "안내를 켜기 전에 | 잘찍남"; }
   else if (scene && isLive) { liveView(scene); title = `${scene.name} 실시간 가이드 | 잘찍남`; }
   else if (scene) { sceneView(scene); title = `${scene.name} | 잘찍남`; }
   else homeView(["background", "insta"].includes(first) ? first : "people");

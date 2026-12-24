@@ -17,6 +17,7 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.hardware.camera2.CameraManager;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.media.Image;
@@ -53,14 +54,18 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
-/** 화면에 보이는 카메라 미리보기를 읽고, 그 위쪽에 고칠 점을 한 문장씩 띄워요. 화면은 저장하지 않아요. */
+/** 화면에 보이는 카메라 미리보기를 읽고, 그 위쪽에 고칠 점을 한 문장씩 띄워요.
+ * 카메라가 켜져 있을 때만 화면을 읽고, 화면은 저장하지 않아요. */
 public class GuideService extends Service implements SensorEventListener {
     private static final String TAG = "jaljjiknam";
     private static final String STOP = "stop";
     private static final int CAPTURE_WIDTH = 540;
+    private static final long STOP_AFTER = 120_000; // 카메라를 이만큼 안 쓰면 안내를 꺼요
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private HandlerThread thread;
@@ -91,11 +96,21 @@ public class GuideService extends Service implements SensorEventListener {
     private volatile Guide.Rule rule;
     private volatile Guide.Phone phone;
     private volatile boolean running;
+    private volatile boolean watching; // 카메라가 켜져 있어서 화면을 읽어도 되는지
     private int side;
 
     // main 스레드에서만 써요
     private String shown = "", waiting = "";
     private long waitingSince, holdUntil;
+    private boolean opened; // 안내를 켠 뒤 카메라가 한 번이라도 켜졌는지
+    private final Set<String> camerasInUse = new HashSet<>();
+    private final Runnable stopUnused = this::stopSelf, hideOverlay = () -> setOverlay(View.GONE);
+
+    /** 어느 앱이든 카메라를 쓰기 시작하거나 놓으면 알려 줘요. 카메라 권한이 없어도 돼요 */
+    private final CameraManager.AvailabilityCallback cameras = new CameraManager.AvailabilityCallback() {
+        @Override public void onCameraUnavailable(String id) { camerasInUse.add(id); watch(true); }
+        @Override public void onCameraAvailable(String id) { camerasInUse.remove(id); watch(!camerasInUse.isEmpty()); }
+    };
 
     @Override public IBinder onBind(Intent intent) { return null; }
 
@@ -138,7 +153,7 @@ public class GuideService extends Service implements SensorEventListener {
         int width = CAPTURE_WIDTH, height = Math.round((float) CAPTURE_WIDTH * screenHeight / screenWidth);
         reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2);
         display = projection.createVirtualDisplay("guide", width, height, real.densityDpi,
-            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, reader.getSurface(), null, null);
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, null, null, null); // 화면은 카메라가 켜진 뒤에 받아요
 
         area = savedArea(height);
         addGuide();
@@ -154,7 +169,41 @@ public class GuideService extends Service implements SensorEventListener {
         thread.start();
         worker = new Handler(thread.getLooper());
         worker.post(this::tick);
+
+        setOverlay(View.GONE);
+        main.postDelayed(stopUnused, STOP_AFTER);
+        main.postDelayed(() -> {
+            if (!opened) Toast.makeText(this, "카메라가 켜지면 안내를 시작해요", Toast.LENGTH_LONG).show();
+        }, 8000);
+        getSystemService(CameraManager.class).registerAvailabilityCallback(cameras, main);
         return START_NOT_STICKY;
+    }
+
+    /** 카메라를 벗어나면 화면 받기를 바로 끊고, 돌아오면 다시 이어요 */
+    private void watch(boolean on) {
+        if (!running || on == watching) return;
+        watching = on;
+        display.setSurface(on ? reader.getSurface() : null);
+        main.removeCallbacks(stopUnused);
+        main.removeCallbacks(hideOverlay);
+        Log.i(TAG, on ? "카메라 켜짐: 화면 읽기 시작" : "카메라 꺼짐: 화면 읽기 멈춤");
+        if (on) {
+            if (!opened) { opened = true; holdUntil = SystemClock.uptimeMillis() + 3000; }
+            readySince = 0;
+            waiting = "";
+            shown = ""; // 돌아오면 지금 구도에 맞는 말을 새로 해요
+            setOverlay(View.VISIBLE);
+        } else {
+            main.postDelayed(hideOverlay, 700); // 렌즈를 바꾸느라 잠깐 꺼질 때는 깜빡이지 않게
+            main.postDelayed(stopUnused, STOP_AFTER);
+        }
+    }
+
+    private void setOverlay(int visibility) {
+        if (guide == null) return;
+        if (visibility != View.VISIBLE && panel != null) togglePanel();
+        guide.setVisibility(visibility);
+        buttons.setVisibility(visibility);
     }
 
     /** 웹 화면의 맞출 선을 그대로 받아요. 풍경과 함께 찍을 때는 세로 3분할선을 더해요 */
@@ -311,6 +360,15 @@ public class GuideService extends Service implements SensorEventListener {
     private void tick() {
         if (!running) return;
         long started = SystemClock.uptimeMillis();
+        if (!watching) { // 남은 화면도 바로 버려요
+            Image left = reader.acquireLatestImage();
+            if (left != null) left.close();
+            frame = null;
+            person = null;
+            missed = 0;
+            worker.postDelayed(this::tick, 200);
+            return;
+        }
         try {
             Guide.Rule rule = this.rule; // 이번 차례 동안은 같은 장면으로
             if (rule != lastRule) { // 장면이 바뀜
@@ -444,7 +502,7 @@ public class GuideService extends Service implements SensorEventListener {
     }
 
     private void show(Guide.Advice advice, int top, int bottom, int turn, boolean right) {
-        if (!running) return;
+        if (!running || !watching) return;
         // 카메라 앱은 세로로 고정돼 있어요. 화면째 돌아가는 앱에서는 자리가 안 맞으니 숨겨요
         boolean turned = getSystemService(DisplayManager.class).getDisplay(0).getRotation() != Surface.ROTATION_0;
         guide.setVisibility(turned ? View.GONE : View.VISIBLE);
@@ -502,6 +560,10 @@ public class GuideService extends Service implements SensorEventListener {
 
     private void release() {
         running = false;
+        watching = false;
+        opened = false;
+        getSystemService(CameraManager.class).unregisterAvailabilityCallback(cameras);
+        camerasInUse.clear();
         getSystemService(SensorManager.class).unregisterListener(this);
         main.removeCallbacksAndMessages(null);
         if (guide != null) { windows.removeView(guide); windows.removeView(buttons); guide = null; buttons = null; }

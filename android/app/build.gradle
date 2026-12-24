@@ -40,7 +40,7 @@ android {
 
 // 화면과 자세 인식 모델은 웹앱과 같은 파일을 써요
 def copyWeb = tasks.register("copyWeb", Sync) {
-    from("../..") { include "index.html", "*.js", "styles.css", "images/**"; exclude "sw.js" }
+    from("../..") { include "index.html", "privacy.html", "*.js", "styles.css", "images/**"; exclude "sw.js" }
     from "../../vendor/mediapipe-1.5.0/pose_landmarker_lite.task"
     into "src/main/assets"
 }
